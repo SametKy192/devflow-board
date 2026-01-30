@@ -1,0 +1,38 @@
+### Health Check
+GET http://localhost:5000/api/health
+
+###
+
+### List Sprints
+GET http://localhost:5000/api/sprints
+
+###
+
+### Get Active Sprint Summary
+GET http://localhost:5000/api/sprints/summary?sprintId=11111111-1111-1111-1111-111111111101
+
+###
+
+### List Tasks in Sprint 1
+GET http://localhost:5000/api/tasks?sprintId=11111111-1111-1111-1111-111111111101
+
+###
+
+### Filter High Priority Tasks
+GET http://localhost:5000/api/tasks?priority=High
+
+###
+
+### Create a New Task
+POST http://localhost:5000/api/tasks
+Content-Type: application/json
+
+{
+  "title": "Add sprint velocity chart",
+  "description": "Display completed story points across sprints",
+  "status": "Todo",
+  "priority": "High",
+  "assignee": "Samet",
+  "storyPoints": 5,
+  "tags": ["frontend", "analytics"]
+}
