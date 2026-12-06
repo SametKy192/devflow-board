@@ -5,8 +5,11 @@ A full-stack **Task & Sprint Kanban Board** built with **.NET 10 Web API** and *
 🌐 **Live Demo (GitHub Pages):** https://sametky192.github.io/devflow-board/  
 *(Runs automatically in browser `localStorage` demo mode on static hosting; connects to the .NET 10 API when run locally or via Docker.)*
 
+> **In progress:** DevFlow is being grown into a Teams-style collaboration workspace (teams, channels, chat, calendar) over a 7-day plan — see [docs/ROADMAP.md](docs/ROADMAP.md). Day 1 (design system + workspace shell) is done.
+
 ## Features
 
+- **Workspace Shell**: app rail, team/channel sidebar, global search (`/`), new-task shortcut (`N`), light/dark theme, mobile bottom navigation
 - **5-Stage Kanban Workflow**: `Backlog` → `To Do` → `In Progress` → `In Review` → `Done`
 - **Drag-and-Drop + Quick Actions**: Smooth HTML5 drag-and-drop transitions with optimistic UI updates and directional quick-move controls
 - **Sprint Management**: Switch between active and upcoming sprints with real-time completion progress & story point metrics

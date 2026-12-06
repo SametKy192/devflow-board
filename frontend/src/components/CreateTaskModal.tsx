@@ -1,39 +1,38 @@
 import { useState, type FormEvent } from "react";
 import { X } from "lucide-react";
-import {
-  BOARD_COLUMNS,
-  type BoardTaskStatus,
-  type CreateTaskPayload,
-  type TaskPriority
-} from "../types/board";
+import { useEscape } from "../lib/hooks";
+import { PRIORITIES } from "../lib/priority";
+import { BOARD_COLUMNS, type BoardTaskStatus, type CreateTaskPayload, type TaskPriority } from "../types/board";
 
 interface CreateTaskModalProps {
   sprintId: string;
+  initialStatus: BoardTaskStatus;
   onClose: () => void;
   onSubmit: (payload: CreateTaskPayload) => Promise<void>;
 }
 
-export function CreateTaskModal({ sprintId, onClose, onSubmit }: CreateTaskModalProps) {
+const POINTS = [1, 2, 3, 5, 8, 13];
+
+export function CreateTaskModal({ sprintId, initialStatus, onClose, onSubmit }: CreateTaskModalProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [status, setStatus] = useState<BoardTaskStatus>("Todo");
+  const [status, setStatus] = useState<BoardTaskStatus>(initialStatus);
   const [priority, setPriority] = useState<TaskPriority>("Medium");
   const [assignee, setAssignee] = useState("Samet");
   const [storyPoints, setStoryPoints] = useState(3);
-  const [tagsRaw, setTagsRaw] = useState("backend, api");
+  const [tagsRaw, setTagsRaw] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEscape(!submitting, onClose);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!title.trim()) return;
 
     setSubmitting(true);
+    setError(null);
     try {
-      const tags = tagsRaw
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean);
-
       await onSubmit({
         title: title.trim(),
         description: description.trim(),
@@ -42,29 +41,31 @@ export function CreateTaskModal({ sprintId, onClose, onSubmit }: CreateTaskModal
         priority,
         assignee: assignee.trim() || "Unassigned",
         storyPoints,
-        tags
+        tags: tagsRaw.split(",").map((t) => t.trim()).filter(Boolean)
       });
       onClose();
-    } finally {
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create the task.");
       setSubmitting(false);
     }
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-        <div className="column-header">
-          <h2 style={{ fontSize: "1.05rem" }}>Create Task</h2>
-          <button type="button" className="icon-btn" onClick={onClose}>
+    <div className="backdrop" onMouseDown={(e) => e.target === e.currentTarget && !submitting && onClose()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="create-title">
+        <div className="modal-head">
+          <h2 id="create-title">New task</h2>
+          <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>
             <X size={18} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
-          <label className="form-field">
+        <form className="modal-body" onSubmit={handleSubmit}>
+          <label className="field">
             <span>Title</span>
             <input
               className="input"
+              autoFocus
               required
               minLength={2}
               maxLength={120}
@@ -74,26 +75,45 @@ export function CreateTaskModal({ sprintId, onClose, onSubmit }: CreateTaskModal
             />
           </label>
 
-          <label className="form-field">
+          <label className="field">
             <span>Description</span>
             <textarea
               className="textarea"
               rows={3}
               maxLength={1000}
-              placeholder="Acceptance criteria or implementation notes..."
+              placeholder="Acceptance criteria or notes"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
           </label>
 
-          <div className="form-row">
-            <label className="form-field">
-              <span>Status</span>
-              <select
-                className="select"
-                value={status}
-                onChange={(e) => setStatus(e.target.value as BoardTaskStatus)}
-              >
+          <fieldset className="field">
+            <legend>Priority</legend>
+            <div className="chip-group">
+              {PRIORITIES.map((p) => (
+                <button key={p.id} type="button" aria-pressed={priority === p.id} onClick={() => setPriority(p.id)}>
+                  <p.icon size={14} strokeWidth={2.5} style={{ color: p.color }} aria-hidden="true" />
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="field">
+            <legend>Story points</legend>
+            <div className="chip-group">
+              {POINTS.map((n) => (
+                <button key={n} type="button" aria-pressed={storyPoints === n} onClick={() => setStoryPoints(n)}>
+                  {n}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="field-row">
+            <label className="field">
+              <span>Column</span>
+              <select className="select" value={status} onChange={(e) => setStatus(e.target.value as BoardTaskStatus)}>
                 {BOARD_COLUMNS.map((col) => (
                   <option key={col.id} value={col.id}>
                     {col.label}
@@ -102,61 +122,29 @@ export function CreateTaskModal({ sprintId, onClose, onSubmit }: CreateTaskModal
               </select>
             </label>
 
-            <label className="form-field">
-              <span>Priority</span>
-              <select
-                className="select"
-                value={priority}
-                onChange={(e) => setPriority(e.target.value as TaskPriority)}
-              >
-                <option value="Low">Low</option>
-                <option value="Medium">Medium</option>
-                <option value="High">High</option>
-                <option value="Critical">Critical</option>
-              </select>
-            </label>
-          </div>
-
-          <div className="form-row">
-            <label className="form-field">
+            <label className="field">
               <span>Assignee</span>
-              <input
-                className="input"
-                maxLength={60}
-                value={assignee}
-                onChange={(e) => setAssignee(e.target.value)}
-              />
-            </label>
-
-            <label className="form-field">
-              <span>Story Points</span>
-              <input
-                className="input"
-                type="number"
-                min={1}
-                max={21}
-                value={storyPoints}
-                onChange={(e) => setStoryPoints(Number(e.target.value) || 1)}
-              />
+              <input className="input" maxLength={60} value={assignee} onChange={(e) => setAssignee(e.target.value)} />
             </label>
           </div>
 
-          <label className="form-field">
+          <label className="field">
             <span>Tags (comma-separated)</span>
-            <input
-              className="input"
-              placeholder="frontend, react, ux"
-              value={tagsRaw}
-              onChange={(e) => setTagsRaw(e.target.value)}
-            />
+            <input className="input" placeholder="frontend, ux" value={tagsRaw} onChange={(e) => setTagsRaw(e.target.value)} />
           </label>
 
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.6rem", marginTop: "0.25rem" }}>
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          )}
+
+          <div className="modal-actions">
             <button type="button" className="btn btn-ghost" onClick={onClose}>
               Cancel
             </button>
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? "Creating..." : "Create Task"}
+              {submitting ? "Creating…" : "Create task"}
             </button>
           </div>
         </form>

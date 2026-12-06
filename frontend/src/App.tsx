@@ -1,10 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { X } from "lucide-react";
-import { boardApi } from "./api/boardApi";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Bell, CalendarDays, Hash, MessageSquare, Users } from "lucide-react";
+import { boardApi, isDemoMode } from "./api/boardApi";
 import { CreateTaskModal } from "./components/CreateTaskModal";
 import { FilterBar } from "./components/FilterBar";
-import { HeaderStats } from "./components/HeaderStats";
 import { KanbanColumn } from "./components/KanbanColumn";
+import { SprintSummary } from "./components/SprintSummary";
+import { Toasts, type ToastData } from "./components/Toasts";
+import { AppRail } from "./components/shell/AppRail";
+import { ComingSoon } from "./components/shell/ComingSoon";
+import { Sidebar } from "./components/shell/Sidebar";
+import { TopBar } from "./components/shell/TopBar";
+import { isTypingTarget, useDebounced, useTheme } from "./lib/hooks";
+import { BOARD_CHANNEL_ID, TEAMS, type RailId } from "./lib/workspace";
 import {
   BOARD_COLUMNS,
   type BoardSummary,
@@ -15,32 +22,53 @@ import {
   type TaskPriority
 } from "./types/board";
 
+const errorMessage = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
+
 export default function App() {
+  const [theme, toggleTheme] = useTheme();
+  const [rail, setRail] = useState<RailId>("teams");
+  const [channelId, setChannelId] = useState(BOARD_CHANNEL_ID);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
   const [sprints, setSprints] = useState<Sprint[]>([]);
-  const [selectedSprintId, setSelectedSprintId] = useState<string>("");
+  const [selectedSprintId, setSelectedSprintId] = useState("");
   const [tasks, setTasks] = useState<BoardTask[]>([]);
   const [summary, setSummary] = useState<BoardSummary | null>(null);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounced(search, 250);
   const [priority, setPriority] = useState<TaskPriority | "ALL">("ALL");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createStatus, setCreateStatus] = useState<BoardTaskStatus | null>(null);
+  const [toasts, setToasts] = useState<ToastData[]>([]);
 
-  const loadBoard = useCallback(async (sprintId: string, q: string, prio: TaskPriority | "ALL") => {
-    try {
-      setError(null);
-      const [taskList, summaryData] = await Promise.all([
-        boardApi.getTasks({ sprintId, search: q, priority: prio }),
-        boardApi.getSummary(sprintId)
-      ]);
-      setTasks(taskList);
-      setSummary(summaryData);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load board data.");
-    } finally {
-      setLoading(false);
-    }
+  const searchRef = useRef<HTMLInputElement>(null);
+  const toastId = useRef(0);
+  const requestId = useRef(0);
+
+  const dismissToast = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+  const pushToast = useCallback((toast: Omit<ToastData, "id">) => {
+    setToasts((t) => [...t.slice(-2), { ...toast, id: ++toastId.current }]);
   }, []);
+
+  const loadBoard = useCallback(
+    async (sprintId: string, q: string, prio: TaskPriority | "ALL") => {
+      const mine = ++requestId.current;
+      try {
+        const [taskList, summaryData] = await Promise.all([
+          boardApi.getTasks({ sprintId, search: q, priority: prio }),
+          boardApi.getSummary(sprintId)
+        ]);
+        if (mine !== requestId.current) return; // a newer request superseded this one
+        setTasks(taskList);
+        setSummary(summaryData);
+      } catch (err) {
+        if (mine === requestId.current) pushToast({ kind: "error", message: errorMessage(err, "Failed to load board data.") });
+      } finally {
+        if (mine === requestId.current) setLoading(false);
+      }
+    },
+    [pushToast]
+  );
 
   useEffect(() => {
     let active = true;
@@ -50,47 +78,56 @@ export default function App() {
         if (!active) return;
         setSprints(list);
         const preferred = list.find((s) => s.isActive) ?? list[0];
-        if (preferred) {
-          setSelectedSprintId(preferred.id);
-        } else {
-          setLoading(false);
-        }
+        if (preferred) setSelectedSprintId(preferred.id);
+        else setLoading(false);
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : "Unable to reach API.");
+        pushToast({ kind: "error", message: errorMessage(err, "Unable to reach the API.") });
         setLoading(false);
       });
-
     return () => {
       active = false;
     };
-  }, []);
+  }, [pushToast]);
 
   useEffect(() => {
-    if (selectedSprintId) {
-      loadBoard(selectedSprintId, search, priority);
-    }
-  }, [selectedSprintId, search, priority, loadBoard]);
+    if (selectedSprintId) void loadBoard(selectedSprintId, debouncedSearch, priority);
+  }, [selectedSprintId, debouncedSearch, priority, loadBoard]);
 
-  const activeSprint = useMemo(
-    () => sprints.find((s) => s.id === selectedSprintId),
-    [sprints, selectedSprintId]
-  );
+  const onBoard = rail === "teams" && channelId === BOARD_CHANNEL_ID;
+
+  // Keyboard shortcuts: N = new task, / = focus search.
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+      if (e.key === "/") {
+        e.preventDefault();
+        searchRef.current?.focus();
+      } else if ((e.key === "n" || e.key === "N") && onBoard && selectedSprintId && createStatus === null) {
+        e.preventDefault();
+        setCreateStatus("Todo");
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [onBoard, selectedSprintId, createStatus]);
+
+  const activeSprint = useMemo(() => sprints.find((s) => s.id === selectedSprintId), [sprints, selectedSprintId]);
 
   const tasksByStatus = useMemo(() => {
-    const grouped: Record<BoardTaskStatus, BoardTask[]> = {
-      Backlog: [],
-      Todo: [],
-      InProgress: [],
-      InReview: [],
-      Done: []
-    };
-    for (const task of tasks) {
-      grouped[task.status]?.push(task);
-    }
+    const grouped: Record<BoardTaskStatus, BoardTask[]> = { Backlog: [], Todo: [], InProgress: [], InReview: [], Done: [] };
+    for (const task of tasks) grouped[task.status]?.push(task);
     return grouped;
   }, [tasks]);
+
+  const refreshSummary = useCallback(async () => {
+    try {
+      setSummary(await boardApi.getSummary(selectedSprintId));
+    } catch (err) {
+      pushToast({ kind: "error", message: errorMessage(err, "Failed to refresh the summary.") });
+    }
+  }, [selectedSprintId, pushToast]);
 
   async function handleMoveTask(taskId: string, targetStatus: BoardTaskStatus) {
     const previous = tasks;
@@ -98,91 +135,166 @@ export default function App() {
     if (!current || current.status === targetStatus) return;
 
     setTasks((prev) =>
-      prev.map((t) =>
-        t.id === taskId
-          ? { ...t, status: targetStatus, isCompleted: targetStatus === "Done" }
-          : t
-      )
+      prev.map((t) => (t.id === taskId ? { ...t, status: targetStatus, isCompleted: targetStatus === "Done" } : t))
     );
 
     try {
       await boardApi.moveTask(taskId, targetStatus);
-      const nextSummary = await boardApi.getSummary(selectedSprintId);
-      setSummary(nextSummary);
+      await refreshSummary();
     } catch (err) {
       setTasks(previous);
-      setError(err instanceof Error ? err.message : "Failed to move task.");
+      pushToast({ kind: "error", message: errorMessage(err, "Failed to move the task.") });
     }
   }
 
   async function handleCreateTask(payload: CreateTaskPayload) {
     await boardApi.createTask(payload);
-    await loadBoard(selectedSprintId, search, priority);
+    await loadBoard(selectedSprintId, debouncedSearch, priority);
   }
 
   async function handleDeleteTask(taskId: string) {
     const previous = tasks;
+    const removed = tasks.find((t) => t.id === taskId);
+    if (!removed) return;
     setTasks((prev) => prev.filter((t) => t.id !== taskId));
+
     try {
       await boardApi.deleteTask(taskId);
-      const nextSummary = await boardApi.getSummary(selectedSprintId);
-      setSummary(nextSummary);
+      await refreshSummary();
+      pushToast({
+        kind: "info",
+        message: `Deleted “${removed.title}”`,
+        action: {
+          label: "Undo",
+          run: () => {
+            const { title, description, sprintId, status, priority: prio, assignee, storyPoints, tags } = removed;
+            boardApi
+              .createTask({ title, description, sprintId, status, priority: prio, assignee, storyPoints, tags })
+              .then(() => loadBoard(selectedSprintId, debouncedSearch, priority))
+              .catch((err) => pushToast({ kind: "error", message: errorMessage(err, "Could not restore the task.") }));
+          }
+        }
+      });
     } catch (err) {
       setTasks(previous);
-      setError(err instanceof Error ? err.message : "Failed to delete task.");
+      pushToast({ kind: "error", message: errorMessage(err, "Failed to delete the task.") });
     }
   }
 
-  return (
-    <div className="app-shell">
-      <HeaderStats activeSprint={activeSprint} summary={summary} />
+  const channel = TEAMS.flatMap((t) => t.channels).find((c) => c.id === channelId);
 
-      <FilterBar
-        sprints={sprints}
-        selectedSprintId={selectedSprintId}
+  const placeholder = {
+    activity: { icon: Bell, title: "Activity", day: 6, text: "Mentions, assignments and replies will be collected here." },
+    chat: { icon: MessageSquare, title: "Chat", day: 3, text: "Direct messages and group chats with your teammates." },
+    calendar: { icon: CalendarDays, title: "Calendar", day: 5, text: "Sprint dates, task deadlines and meetings in a week and month view." },
+    teams: { icon: Users, title: channel?.name ?? "Channel", day: 3, text: "Channel conversations, threads and reactions." }
+  }[rail];
+
+  return (
+    <div className="shell">
+      <TopBar
         search={search}
-        priority={priority}
-        onSelectSprint={setSelectedSprintId}
+        searchRef={searchRef}
+        theme={theme}
         onSearchChange={setSearch}
-        onPriorityChange={setPriority}
-        onOpenCreate={() => setShowCreateModal(true)}
-        onRefresh={() => loadBoard(selectedSprintId, search, priority)}
+        onToggleTheme={toggleTheme}
+        onOpenMenu={() => setDrawerOpen(true)}
       />
 
-      {error && (
-        <div className="toast-error" role="alert">
-          <span>{error}</span>
-          <button type="button" className="icon-btn" onClick={() => setError(null)}>
-            <X size={16} />
-          </button>
-        </div>
-      )}
+      <div className="shell-body">
+        <AppRail
+          active={rail}
+          onSelect={(id) => {
+            setRail(id);
+            if (id === "teams") setDrawerOpen(false);
+          }}
+        />
 
-      {loading ? (
-        <div className="empty-column">Loading sprint board...</div>
-      ) : (
-        <main className="board-grid">
-          {BOARD_COLUMNS.map((col) => (
-            <KanbanColumn
-              key={col.id}
-              status={col.id}
-              label={col.label}
-              accent={col.accent}
-              tasks={tasksByStatus[col.id]}
-              onDropTask={handleMoveTask}
-              onDeleteTask={handleDeleteTask}
+        {rail === "teams" && (
+          <>
+            <Sidebar
+              open={drawerOpen}
+              activeChannelId={channelId}
+              onSelectChannel={(id) => {
+                setChannelId(id);
+                setDrawerOpen(false);
+              }}
             />
-          ))}
-        </main>
-      )}
+            <div className={`scrim${drawerOpen ? " show" : ""}`} onClick={() => setDrawerOpen(false)} />
+          </>
+        )}
 
-      {showCreateModal && selectedSprintId && (
+        <div className="main">
+          {rail === "teams" && (
+            <div className="channel-head">
+              <h1 className="channel-name">
+                <Hash size={18} aria-hidden="true" />
+                {channel?.name}
+                {isDemoMode() && onBoard && <span className="chip neutral">Demo data</span>}
+              </h1>
+              <div className="tabs" role="tablist" aria-label="Channel views">
+                <button type="button" role="tab" className="tab" aria-selected={!onBoard} aria-disabled="true" title="Coming Day 3">
+                  Posts<small>Day 3</small>
+                </button>
+                <button type="button" role="tab" className="tab" aria-selected={onBoard} onClick={() => setChannelId(BOARD_CHANNEL_ID)}>
+                  Board
+                </button>
+                <button type="button" role="tab" className="tab" aria-selected="false" aria-disabled="true" title="Coming Day 6">
+                  Files<small>Day 6</small>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {onBoard ? (
+            <div className="scroller">
+              <SprintSummary
+                sprints={sprints}
+                selectedSprintId={selectedSprintId}
+                activeSprint={activeSprint}
+                summary={summary}
+                onSelectSprint={setSelectedSprintId}
+              />
+              <FilterBar
+                priority={priority}
+                onPriorityChange={setPriority}
+                onOpenCreate={() => setCreateStatus("Todo")}
+                onRefresh={() => loadBoard(selectedSprintId, debouncedSearch, priority)}
+              />
+              <main className="board">
+                {BOARD_COLUMNS.map((col) => (
+                  <KanbanColumn
+                    key={col.id}
+                    status={col.id}
+                    label={col.label}
+                    accent={col.accent}
+                    tasks={tasksByStatus[col.id]}
+                    loading={loading}
+                    onDropTask={handleMoveTask}
+                    onDeleteTask={handleDeleteTask}
+                    onAddTask={setCreateStatus}
+                  />
+                ))}
+              </main>
+            </div>
+          ) : (
+            <ComingSoon icon={placeholder.icon} title={placeholder.title} day={placeholder.day}>
+              {placeholder.text}
+            </ComingSoon>
+          )}
+        </div>
+      </div>
+
+      {createStatus !== null && selectedSprintId && (
         <CreateTaskModal
           sprintId={selectedSprintId}
-          onClose={() => setShowCreateModal(false)}
+          initialStatus={createStatus}
+          onClose={() => setCreateStatus(null)}
           onSubmit={handleCreateTask}
         />
       )}
+
+      <Toasts toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

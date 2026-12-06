@@ -8,7 +8,10 @@ import {
   type TaskPriority
 } from "../types/board";
 
-const SPRINTS_KEY = "devflow_demo_sprints_v1";
+const SPRINTS_KEY = "devflow_demo_sprints_v2";
+
+/** Demo sprint dates are relative to today so the first sprint always looks current. */
+const isoDay = (offsetDays: number) => new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
 const TASKS_KEY = "devflow_demo_tasks_v1";
 
 const DEFAULT_SPRINTS: Sprint[] = [
@@ -16,16 +19,16 @@ const DEFAULT_SPRINTS: Sprint[] = [
     id: "11111111-1111-1111-1111-111111111101",
     name: "Sprint 01 — Core Board & API",
     goal: "Deliver Kanban API endpoints, drag-and-drop workflow, and sprint analytics.",
-    startDate: "2026-01-15",
-    endDate: "2026-01-29",
+    startDate: isoDay(-5),
+    endDate: isoDay(8),
     isActive: true
   },
   {
     id: "11111111-1111-1111-1111-111111111102",
     name: "Sprint 02 — Hardening & Telemetry",
     goal: "Add audit timeline, keyboard shortcuts, and OpenTelemetry tracing.",
-    startDate: "2026-01-30",
-    endDate: "2026-02-13",
+    startDate: isoDay(9),
+    endDate: isoDay(22),
     isActive: false
   }
 ];
