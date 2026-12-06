@@ -2,6 +2,9 @@
 
 A full-stack **Task & Sprint Kanban Board** built with **.NET 10 Web API** and **React 19 + TypeScript + Vite**.
 
+🌐 **Live Demo (GitHub Pages):** https://sametky192.github.io/devflow-board/  
+*(Runs automatically in browser `localStorage` demo mode on static hosting; connects to the .NET 10 API when run locally or via Docker.)*
+
 ## Features
 
 - **5-Stage Kanban Workflow**: `Backlog` → `To Do` → `In Progress` → `In Review` → `Done`

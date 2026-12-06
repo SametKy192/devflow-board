@@ -6,8 +6,36 @@ import type {
   Sprint,
   TaskPriority
 } from "../types/board";
+import { demoStore } from "./demoStore";
 
 const BASE = "/api";
+
+let useDemoMode =
+  typeof window !== "undefined" && window.location.hostname.endsWith("github.io");
+
+export function isDemoMode(): boolean {
+  return useDemoMode;
+}
+
+async function withFallback<T>(
+  apiCall: () => Promise<T>,
+  demoFallback: () => T
+): Promise<T> {
+  if (useDemoMode) {
+    return demoFallback();
+  }
+
+  try {
+    return await apiCall();
+  } catch (err) {
+    // Switch to localStorage demo mode when static hosting cannot reach .NET backend
+    if (err instanceof TypeError || (err instanceof Error && err.message.startsWith("API_UNREACHABLE"))) {
+      useDemoMode = true;
+      return demoFallback();
+    }
+    throw err;
+  }
+}
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
@@ -18,8 +46,18 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     ...init
   });
 
+  const contentType = res.headers.get("content-type") ?? "";
+  if (res.status === 404 && !contentType.includes("application/json")) {
+    throw new Error("API_UNREACHABLE");
+  }
+
   if (!res.ok) {
-    const body = await res.json().catch(() => null);
+    const body = contentType.includes("application/json")
+      ? await res.json().catch(() => null)
+      : null;
+    if (!body && res.status >= 500) {
+      throw new Error("API_UNREACHABLE");
+    }
     throw new Error(body?.error ?? `Request failed (${res.status})`);
   }
 
@@ -31,16 +69,27 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const boardApi = {
-  getSprints: (): Promise<Sprint[]> => request<Sprint[]>(`${BASE}/sprints`),
+  getSprints: (): Promise<Sprint[]> =>
+    withFallback(
+      () => request<Sprint[]>(`${BASE}/sprints`),
+      () => demoStore.getSprints()
+    ),
 
   activateSprint: (sprintId: string): Promise<Sprint> =>
-    request<Sprint>(`${BASE}/sprints/${sprintId}/activate`, {
-      method: "PATCH"
-    }),
+    withFallback(
+      () =>
+        request<Sprint>(`${BASE}/sprints/${sprintId}/activate`, {
+          method: "PATCH"
+        }),
+      () => demoStore.activateSprint(sprintId)
+    ),
 
   getSummary: (sprintId?: string): Promise<BoardSummary> => {
     const params = sprintId ? `?sprintId=${encodeURIComponent(sprintId)}` : "";
-    return request<BoardSummary>(`${BASE}/sprints/summary${params}`);
+    return withFallback(
+      () => request<BoardSummary>(`${BASE}/sprints/summary${params}`),
+      () => demoStore.getSummary(sprintId)
+    );
   },
 
   getTasks: (filters: {
@@ -53,23 +102,38 @@ export const boardApi = {
     if (filters.priority && filters.priority !== "ALL") qs.set("priority", filters.priority);
     if (filters.search?.trim()) qs.set("search", filters.search.trim());
     const suffix = qs.toString() ? `?${qs.toString()}` : "";
-    return request<BoardTask[]>(`${BASE}/tasks${suffix}`);
+    return withFallback(
+      () => request<BoardTask[]>(`${BASE}/tasks${suffix}`),
+      () => demoStore.getTasks(filters)
+    );
   },
 
   createTask: (payload: CreateTaskPayload): Promise<BoardTask> =>
-    request<BoardTask>(`${BASE}/tasks`, {
-      method: "POST",
-      body: JSON.stringify(payload)
-    }),
+    withFallback(
+      () =>
+        request<BoardTask>(`${BASE}/tasks`, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        }),
+      () => demoStore.createTask(payload)
+    ),
 
   moveTask: (taskId: string, status: BoardTaskStatus): Promise<BoardTask> =>
-    request<BoardTask>(`${BASE}/tasks/${taskId}/move`, {
-      method: "PATCH",
-      body: JSON.stringify({ status })
-    }),
+    withFallback(
+      () =>
+        request<BoardTask>(`${BASE}/tasks/${taskId}/move`, {
+          method: "PATCH",
+          body: JSON.stringify({ status })
+        }),
+      () => demoStore.moveTask(taskId, status)
+    ),
 
   deleteTask: (taskId: string): Promise<void> =>
-    request<void>(`${BASE}/tasks/${taskId}`, {
-      method: "DELETE"
-    })
+    withFallback(
+      () =>
+        request<void>(`${BASE}/tasks/${taskId}`, {
+          method: "DELETE"
+        }),
+      () => demoStore.deleteTask(taskId)
+    )
 };
