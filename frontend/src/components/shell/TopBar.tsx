@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import { Kanban, Menu, Moon, Search, Sun } from "lucide-react";
-import { ME } from "../../lib/workspace";
+import { PRESENCE_LABEL, type User } from "../../types/workspace";
 import type { Theme } from "../../lib/hooks";
 import { Avatar } from "../Avatar";
 
@@ -8,12 +8,14 @@ interface TopBarProps {
   search: string;
   searchRef: RefObject<HTMLInputElement | null>;
   theme: Theme;
+  me: User;
   onSearchChange: (value: string) => void;
   onToggleTheme: () => void;
   onOpenMenu: () => void;
+  onOpenProfile: () => void;
 }
 
-export function TopBar({ search, searchRef, theme, onSearchChange, onToggleTheme, onOpenMenu }: TopBarProps) {
+export function TopBar({ search, searchRef, theme, me, onSearchChange, onToggleTheme, onOpenMenu, onOpenProfile }: TopBarProps) {
   return (
     <header className="topbar">
       <div className="brand">
@@ -48,10 +50,16 @@ export function TopBar({ search, searchRef, theme, onSearchChange, onToggleTheme
         >
           {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
         </button>
-        <div className="me" title={`${ME.name} · Available`}>
-          <Avatar name={ME.name} />
-          <span className="status-dot" aria-label="Available" />
-        </div>
+        <button
+          type="button"
+          className="me"
+          title={`${me.name} · ${PRESENCE_LABEL[me.presence]}`}
+          aria-label={`Your profile: ${me.name}, ${PRESENCE_LABEL[me.presence]}`}
+          onClick={onOpenProfile}
+        >
+          <Avatar name={me.name} />
+          <span className={`presence ${me.presence}`} aria-hidden="true" />
+        </button>
       </div>
     </header>
   );

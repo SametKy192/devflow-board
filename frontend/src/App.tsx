@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bell, CalendarDays, Hash, MessageSquare, Users } from "lucide-react";
+import { Bell, CalendarDays, Hash, Lock, MessageSquare, Users } from "lucide-react";
 import { boardApi, isDemoMode } from "./api/boardApi";
 import { CreateTaskModal } from "./components/CreateTaskModal";
 import { FilterBar } from "./components/FilterBar";
@@ -10,8 +10,12 @@ import { AppRail } from "./components/shell/AppRail";
 import { ComingSoon } from "./components/shell/ComingSoon";
 import { Sidebar } from "./components/shell/Sidebar";
 import { TopBar } from "./components/shell/TopBar";
+import { CreateChannelDialog, CreateTeamDialog, ProfileDialog } from "./components/workspace/Dialogs";
+import { MembersPanel } from "./components/workspace/MembersPanel";
 import { isTypingTarget, useDebounced, useTheme } from "./lib/hooks";
-import { BOARD_CHANNEL_ID, TEAMS, type RailId } from "./lib/workspace";
+import { useWorkspace } from "./lib/useWorkspace";
+import { BOARD_CHANNEL_ID, type RailId } from "./lib/workspace";
+import type { Team } from "./types/workspace";
 import {
   BOARD_COLUMNS,
   type BoardSummary,
@@ -29,6 +33,9 @@ export default function App() {
   const [rail, setRail] = useState<RailId>("teams");
   const [channelId, setChannelId] = useState(BOARD_CHANNEL_ID);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { data: workspace, me, run } = useWorkspace();
+  const [dialog, setDialog] = useState<"team" | "profile" | { channelOf: Team } | null>(null);
+  const [membersOpen, setMembersOpen] = useState(false);
 
   const [sprints, setSprints] = useState<Sprint[]>([]);
   const [selectedSprintId, setSelectedSprintId] = useState("");
@@ -181,7 +188,15 @@ export default function App() {
     }
   }
 
-  const channel = TEAMS.flatMap((t) => t.channels).find((c) => c.id === channelId);
+  const channel = workspace.channels.find((c) => c.id === channelId);
+  const channelMembers = workspace.users.filter((u) => channel?.memberIds.includes(u.id));
+
+  function handleDeleteChannel(id: string) {
+    run((repo) => repo.deleteChannel(id));
+    setChannelId(BOARD_CHANNEL_ID);
+    setMembersOpen(false);
+    pushToast({ kind: "info", message: "Channel deleted" });
+  }
 
   const placeholder = {
     activity: { icon: Bell, title: "Activity", day: 6, text: "Mentions, assignments and replies will be collected here." },
@@ -196,6 +211,8 @@ export default function App() {
         search={search}
         searchRef={searchRef}
         theme={theme}
+        me={me}
+        onOpenProfile={() => setDialog("profile")}
         onSearchChange={setSearch}
         onToggleTheme={toggleTheme}
         onOpenMenu={() => setDrawerOpen(true)}
@@ -214,7 +231,11 @@ export default function App() {
           <>
             <Sidebar
               open={drawerOpen}
+              teams={workspace.teams}
+              channels={workspace.channels}
               activeChannelId={channelId}
+              onCreateTeam={() => setDialog("team")}
+              onCreateChannel={(team) => setDialog({ channelOf: team })}
               onSelectChannel={(id) => {
                 setChannelId(id);
                 setDrawerOpen(false);
@@ -228,7 +249,7 @@ export default function App() {
           {rail === "teams" && (
             <div className="channel-head">
               <h1 className="channel-name">
-                <Hash size={18} aria-hidden="true" />
+                {channel?.visibility === "private" ? <Lock size={17} aria-label="Private" /> : <Hash size={18} aria-hidden="true" />}
                 {channel?.name}
                 {isDemoMode() && onBoard && <span className="chip neutral">Demo data</span>}
               </h1>
@@ -243,6 +264,15 @@ export default function App() {
                   Files<small>Day 6</small>
                 </button>
               </div>
+              <button
+                type="button"
+                className="btn btn-ghost members-btn"
+                aria-pressed={membersOpen}
+                onClick={() => setMembersOpen((v) => !v)}
+              >
+                <Users size={15} aria-hidden="true" /> {channelMembers.length}
+                <span className="sr-only"> members</span>
+              </button>
             </div>
           )}
 
@@ -283,6 +313,16 @@ export default function App() {
             </ComingSoon>
           )}
         </div>
+
+        {rail === "teams" && membersOpen && channel && (
+          <MembersPanel
+            channel={channel}
+            members={channelMembers}
+            meId={me.id}
+            onClose={() => setMembersOpen(false)}
+            onDelete={handleDeleteChannel}
+          />
+        )}
       </div>
 
       {createStatus !== null && selectedSprintId && (
@@ -291,6 +331,33 @@ export default function App() {
           initialStatus={createStatus}
           onClose={() => setCreateStatus(null)}
           onSubmit={handleCreateTask}
+        />
+      )}
+
+      {dialog === "team" && (
+        <CreateTeamDialog
+          others={workspace.users.filter((u) => u.id !== me.id)}
+          onClose={() => setDialog(null)}
+          onCreate={(input) => run((repo) => repo.createTeam(input))}
+        />
+      )}
+      {dialog && typeof dialog === "object" && (
+        <CreateChannelDialog
+          team={dialog.channelOf}
+          users={workspace.users}
+          meId={me.id}
+          onClose={() => setDialog(null)}
+          onCreate={(input) => run((repo) => repo.createChannel(input))}
+        />
+      )}
+      {dialog === "profile" && (
+        <ProfileDialog
+          me={me}
+          onClose={() => setDialog(null)}
+          onSave={({ name, title, presence }) => {
+            run((repo) => repo.updateProfile(me.id, { name, title }));
+            run((repo) => repo.setPresence(me.id, presence));
+          }}
         />
       )}
 

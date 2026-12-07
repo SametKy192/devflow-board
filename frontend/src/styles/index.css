@@ -1421,3 +1421,157 @@ fieldset.field {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Day 2: presence, members, team rows ---------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.presence {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  background: #35c759;
+}
+
+.presence.busy { background: #d62f2f; }
+.presence.away { background: #e0a100; }
+.presence.offline { background: var(--text-3); }
+
+button.me {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.me .presence {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  border-color: var(--rail);
+}
+
+.team-row {
+  display: flex;
+  align-items: center;
+}
+
+.team-row .team-btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.team-add {
+  opacity: 0;
+  margin-right: 0.25rem;
+}
+
+.team-row:hover .team-add,
+.team-add:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .team-add { opacity: 1; }
+}
+
+.members-btn {
+  margin-left: auto;
+}
+
+.members-panel {
+  width: 280px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  overflow-y: auto;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+}
+
+.members-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.members-head h2 {
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.members-desc {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.members-count {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+}
+
+.members-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.member-line {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.member-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.member-text small {
+  color: var(--text-3);
+}
+
+.avatar-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.avatar-wrap .presence {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+}
+
+.danger-text {
+  color: var(--danger);
+  margin-top: auto;
+}
+
+@media (max-width: 900px) {
+  .members-panel {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 60;
+    box-shadow: var(--shadow-lg);
+  }
+}
