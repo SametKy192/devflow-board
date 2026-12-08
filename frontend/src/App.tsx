@@ -244,6 +244,7 @@ export default function App() {
       <div className="shell-body">
         <AppRail
           active={rail}
+          badges={{ teams: Object.values(unread).reduce((sum, n) => sum + n, 0) }}
           onSelect={(id) => {
             setRail(id);
             if (id === "teams") setDrawerOpen(false);
