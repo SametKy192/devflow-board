@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MessageSquare, Pencil, SmilePlus, Trash2, X } from "lucide-react";
 import { MAX_MESSAGE_LENGTH } from "../../data/chatRepository";
+import { isTypingTarget } from "../../lib/hooks";
 import { mentions, renderMessage } from "../../lib/markdown";
 import { REACTION_EMOJIS, type Message } from "../../types/chat";
 import type { Channel, User } from "../../types/workspace";
@@ -43,6 +44,16 @@ export function ChannelChat({ channel, messages, users, me, lastReadAt, onSend, 
   const thread = posts.find((m) => m.id === threadId) ?? null;
 
   useEffect(() => setThreadId(null), [channel.id]);
+
+  // Esc closes the thread, unless the key is meant for the composer or an edit box.
+  useEffect(() => {
+    if (!threadId) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !isTypingTarget(e.target)) setThreadId(null);
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [threadId]);
 
   const lastTop = posts[posts.length - 1]?.id;
   useEffect(() => {
