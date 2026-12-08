@@ -8,12 +8,13 @@ interface SidebarProps {
   teams: Team[];
   channels: Channel[];
   activeChannelId: string;
+  unread: Record<string, number>;
   onSelectChannel: (channelId: string) => void;
   onCreateTeam: () => void;
   onCreateChannel: (team: Team) => void;
 }
 
-export function Sidebar({ open, teams, channels, activeChannelId, onSelectChannel, onCreateTeam, onCreateChannel }: SidebarProps) {
+export function Sidebar({ open, teams, channels, activeChannelId, unread, onSelectChannel, onCreateTeam, onCreateChannel }: SidebarProps) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
   const toggle = (teamId: string) =>
@@ -64,12 +65,13 @@ export function Sidebar({ open, teams, channels, activeChannelId, onSelectChanne
                       <li key={ch.id}>
                         <button
                           type="button"
-                          className="channel-btn"
+                          className={`channel-btn${unread[ch.id] ? " unread" : ""}`}
                           aria-current={ch.id === activeChannelId ? "page" : undefined}
                           onClick={() => onSelectChannel(ch.id)}
                         >
                           {ch.visibility === "private" ? <Lock size={14} aria-label="Private" /> : <Hash size={15} aria-hidden="true" />}
                           <span>{ch.name}</span>
+                          {unread[ch.id] ? <span className="badge count" aria-label={`${unread[ch.id]} unread`}>{unread[ch.id]}</span> : null}
                         </button>
                       </li>
                     ))}

@@ -11,8 +11,11 @@ import { ComingSoon } from "./components/shell/ComingSoon";
 import { Sidebar } from "./components/shell/Sidebar";
 import { TopBar } from "./components/shell/TopBar";
 import { CreateChannelDialog, CreateTeamDialog, ProfileDialog } from "./components/workspace/Dialogs";
+import { ChannelChat } from "./components/chat/ChannelChat";
 import { MembersPanel } from "./components/workspace/MembersPanel";
 import { isTypingTarget, useDebounced, useTheme } from "./lib/hooks";
+import { unreadCount } from "./data/chatRepository";
+import { useChat } from "./lib/useChat";
 import { useWorkspace } from "./lib/useWorkspace";
 import { BOARD_CHANNEL_ID, type RailId } from "./lib/workspace";
 import type { Team } from "./types/workspace";
@@ -35,7 +38,10 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { data: workspace, me, run } = useWorkspace();
   const [dialog, setDialog] = useState<"team" | "profile" | { channelOf: Team } | null>(null);
+  const { chat, run: runChat, send: sendMessage } = useChat(workspace.meId, workspace.users);
   const [membersOpen, setMembersOpen] = useState(false);
+  const [tab, setTab] = useState<"posts" | "board">("board");
+  const [visitReadAt, setVisitReadAt] = useState("");
 
   const [sprints, setSprints] = useState<Sprint[]>([]);
   const [selectedSprintId, setSelectedSprintId] = useState("");
@@ -102,7 +108,19 @@ export default function App() {
     if (selectedSprintId) void loadBoard(selectedSprintId, debouncedSearch, priority);
   }, [selectedSprintId, debouncedSearch, priority, loadBoard]);
 
-  const onBoard = rail === "teams" && channelId === BOARD_CHANNEL_ID;
+  const onBoard = rail === "teams" && tab === "board" && channelId === BOARD_CHANNEL_ID;
+  const onPosts = rail === "teams" && tab === "posts";
+
+  // Entering a channel snapshots the old read marker (for the "New" divider), then marks it read.
+  useEffect(() => {
+    if (!onPosts) return;
+    setVisitReadAt(chat.readAt[channelId] ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onPosts, channelId]);
+  const channelMessageCount = chat.messages.filter((m) => m.channelId === channelId).length;
+  useEffect(() => {
+    if (onPosts) runChat((r) => r.markRead(channelId));
+  }, [onPosts, channelId, channelMessageCount, runChat]);
 
   // Keyboard shortcuts: N = new task, / = focus search.
   useEffect(() => {
@@ -188,19 +206,24 @@ export default function App() {
     }
   }
 
+  const unread = useMemo(
+    () => Object.fromEntries(workspace.channels.map((c) => [c.id, c.id === channelId && onPosts ? 0 : unreadCount(chat, c.id, me.id)])),
+    [workspace.channels, chat, me.id, channelId, onPosts]
+  );
   const channel = workspace.channels.find((c) => c.id === channelId);
   const channelMembers = workspace.users.filter((u) => channel?.memberIds.includes(u.id));
 
   function handleDeleteChannel(id: string) {
     run((repo) => repo.deleteChannel(id));
     setChannelId(BOARD_CHANNEL_ID);
+    setTab("board");
     setMembersOpen(false);
     pushToast({ kind: "info", message: "Channel deleted" });
   }
 
   const placeholder = {
     activity: { icon: Bell, title: "Activity", day: 6, text: "Mentions, assignments and replies will be collected here." },
-    chat: { icon: MessageSquare, title: "Chat", day: 3, text: "Direct messages and group chats with your teammates." },
+    chat: { icon: MessageSquare, title: "Chat", day: 7, text: "Direct messages and group chats (stretch goal). Channel conversations are under Teams → Posts." },
     calendar: { icon: CalendarDays, title: "Calendar", day: 5, text: "Sprint dates, task deadlines and meetings in a week and month view." },
     teams: { icon: Users, title: channel?.name ?? "Channel", day: 3, text: "Channel conversations, threads and reactions." }
   }[rail];
@@ -234,10 +257,12 @@ export default function App() {
               teams={workspace.teams}
               channels={workspace.channels}
               activeChannelId={channelId}
+              unread={unread}
               onCreateTeam={() => setDialog("team")}
               onCreateChannel={(team) => setDialog({ channelOf: team })}
               onSelectChannel={(id) => {
                 setChannelId(id);
+                setTab(id === BOARD_CHANNEL_ID ? "board" : "posts");
                 setDrawerOpen(false);
               }}
             />
@@ -254,10 +279,10 @@ export default function App() {
                 {isDemoMode() && onBoard && <span className="chip neutral">Demo data</span>}
               </h1>
               <div className="tabs" role="tablist" aria-label="Channel views">
-                <button type="button" role="tab" className="tab" aria-selected={!onBoard} aria-disabled="true" title="Coming Day 3">
-                  Posts<small>Day 3</small>
+                <button type="button" role="tab" className="tab" aria-selected={tab === "posts"} onClick={() => setTab("posts")}>
+                  Posts
                 </button>
-                <button type="button" role="tab" className="tab" aria-selected={onBoard} onClick={() => setChannelId(BOARD_CHANNEL_ID)}>
+                <button type="button" role="tab" className="tab" aria-selected={tab === "board"} onClick={() => { setChannelId(BOARD_CHANNEL_ID); setTab("board"); }}>
                   Board
                 </button>
                 <button type="button" role="tab" className="tab" aria-selected="false" aria-disabled="true" title="Coming Day 6">
@@ -307,6 +332,18 @@ export default function App() {
                 ))}
               </main>
             </div>
+          ) : onPosts && channel ? (
+            <ChannelChat
+              channel={channel}
+              messages={chat.messages}
+              users={workspace.users}
+              me={me}
+              lastReadAt={visitReadAt}
+              onSend={(body, parentId) => sendMessage(channel.id, body, channel.memberIds, parentId)}
+              onEdit={(id, body) => runChat((r) => r.edit(id, body))}
+              onDelete={(id) => runChat((r) => r.remove(id))}
+              onReact={(id, emoji) => runChat((r) => r.toggleReaction(id, emoji, me.id))}
+            />
           ) : (
             <ComingSoon icon={placeholder.icon} title={placeholder.title} day={placeholder.day}>
               {placeholder.text}
