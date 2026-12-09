@@ -4,7 +4,9 @@ import type {
   BoardTaskStatus,
   CreateTaskPayload,
   Sprint,
-  TaskPriority
+  TaskComment,
+  TaskPriority,
+  UpdateTaskPayload
 } from "../types/board";
 import { demoStore } from "./demoStore";
 
@@ -116,6 +118,38 @@ export const boardApi = {
           body: JSON.stringify(payload)
         }),
       () => demoStore.createTask(payload)
+    ),
+
+  updateTask: (taskId: string, patch: UpdateTaskPayload): Promise<BoardTask> =>
+    withFallback(
+      () =>
+        request<BoardTask>(`${BASE}/tasks/${taskId}`, {
+          method: "PATCH",
+          body: JSON.stringify(patch)
+        }),
+      () => demoStore.updateTask(taskId, patch)
+    ),
+
+  getComments: (taskId: string): Promise<TaskComment[]> =>
+    withFallback(
+      () => request<TaskComment[]>(`${BASE}/tasks/${taskId}/comments`),
+      () => demoStore.getComments(taskId)
+    ),
+
+  addComment: (taskId: string, author: string, body: string): Promise<TaskComment> =>
+    withFallback(
+      () =>
+        request<TaskComment>(`${BASE}/tasks/${taskId}/comments`, {
+          method: "POST",
+          body: JSON.stringify({ author, body })
+        }),
+      () => demoStore.addComment(taskId, author, body)
+    ),
+
+  deleteComment: (taskId: string, commentId: string): Promise<void> =>
+    withFallback(
+      () => request<void>(`${BASE}/tasks/${taskId}/comments/${commentId}`, { method: "DELETE" }),
+      () => demoStore.deleteComment(commentId)
     ),
 
   moveTask: (taskId: string, status: BoardTaskStatus): Promise<BoardTask> =>

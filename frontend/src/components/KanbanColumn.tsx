@@ -12,9 +12,11 @@ interface KanbanColumnProps {
   onDropTask: (taskId: string, targetStatus: BoardTaskStatus) => void;
   onDeleteTask: (taskId: string) => void;
   onAddTask: (status: BoardTaskStatus) => void;
+  onOpenTask: (taskId: string) => void;
+  selectedTaskId?: string | null;
 }
 
-export function KanbanColumn({ status, label, accent, tasks, loading, onDropTask, onDeleteTask, onAddTask }: KanbanColumnProps) {
+export function KanbanColumn({ status, label, accent, tasks, loading, onDropTask, onDeleteTask, onAddTask, onOpenTask, selectedTaskId }: KanbanColumnProps) {
   const [isDragOver, setIsDragOver] = useState(false);
 
   return (
@@ -62,7 +64,7 @@ export function KanbanColumn({ status, label, accent, tasks, loading, onDropTask
             </button>
           </div>
         ) : (
-          tasks.map((task) => <TaskCard key={task.id} task={task} onMove={onDropTask} onDelete={onDeleteTask} />)
+          tasks.map((task) => <TaskCard key={task.id} task={task} onMove={onDropTask} onDelete={onDeleteTask} onOpen={onOpenTask} selected={task.id === selectedTaskId} />)
         )}
       </div>
     </section>

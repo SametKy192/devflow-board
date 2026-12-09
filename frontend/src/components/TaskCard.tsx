@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { ArrowLeft, ArrowRight, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Trash2 } from "lucide-react";
 import { priorityOf } from "../lib/priority";
 import { BOARD_COLUMNS, type BoardTask, type BoardTaskStatus } from "../types/board";
 import { Avatar } from "./Avatar";
@@ -8,9 +8,11 @@ interface TaskCardProps {
   task: BoardTask;
   onMove: (taskId: string, nextStatus: BoardTaskStatus) => void;
   onDelete: (taskId: string) => void;
+  onOpen: (taskId: string) => void;
+  selected?: boolean;
 }
 
-export function TaskCard({ task, onMove, onDelete }: TaskCardProps) {
+export function TaskCard({ task, onMove, onDelete, onOpen, selected }: TaskCardProps) {
   const [dragging, setDragging] = useState(false);
   const index = BOARD_COLUMNS.findIndex((c) => c.id === task.status);
   const prev = index > 0 ? BOARD_COLUMNS[index - 1] : null;
@@ -20,7 +22,7 @@ export function TaskCard({ task, onMove, onDelete }: TaskCardProps) {
 
   return (
     <article
-      className={`card${dragging ? " dragging" : ""}${task.status === "Done" ? " done" : ""}`}
+      className={`card${dragging ? " dragging" : ""}${task.status === "Done" ? " done" : ""}${selected ? " selected" : ""}`}
       style={{ "--prio": prio.color } as CSSProperties}
       draggable
       onDragStart={(e) => {
@@ -40,7 +42,11 @@ export function TaskCard({ task, onMove, onDelete }: TaskCardProps) {
         </span>
       </div>
 
-      <h3 className="card-title">{task.title}</h3>
+      <h3 className="card-title">
+        <button type="button" className="card-open" aria-label={`Open details for ${task.title}`} onClick={() => onOpen(task.id)}>
+          {task.title}
+        </button>
+      </h3>
       {task.description && <p className="card-desc">{task.description}</p>}
 
       {task.tags.length > 0 && (
@@ -51,6 +57,12 @@ export function TaskCard({ task, onMove, onDelete }: TaskCardProps) {
             </span>
           ))}
         </div>
+      )}
+
+      {task.dueDate && (
+        <span className={`due${!task.isCompleted && task.dueDate < new Date().toISOString().slice(0, 10) ? " overdue" : ""}`}>
+          <CalendarDays size={12} aria-hidden="true" /> {task.dueDate}
+        </span>
       )}
 
       <div className="card-footer">

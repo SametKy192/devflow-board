@@ -5,10 +5,13 @@ import {
   type BoardTaskStatus,
   type CreateTaskPayload,
   type Sprint,
-  type TaskPriority
+  type TaskComment,
+  type TaskPriority,
+  type UpdateTaskPayload
 } from "../types/board";
 
 const SPRINTS_KEY = "devflow_demo_sprints_v2";
+const COMMENTS_KEY = "devflow_demo_comments_v1";
 
 /** Demo sprint dates are relative to today so the first sprint always looks current. */
 const isoDay = (offsetDays: number) => new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
@@ -248,7 +251,8 @@ export const demoStore = {
       orderIndex: nextOrder,
       createdAtUtc: now,
       updatedAtUtc: now,
-      isCompleted: payload.status === "Done"
+      isCompleted: payload.status === "Done",
+      ...(payload.dueDate ? { dueDate: payload.dueDate } : {})
     };
 
     tasks.push(created);
@@ -280,9 +284,71 @@ export const demoStore = {
     return updated;
   },
 
+  updateTask(taskId: string, patch: UpdateTaskPayload): BoardTask {
+    const tasks = readJson(TASKS_KEY, DEFAULT_TASKS);
+    const idx = tasks.findIndex((t) => t.id === taskId);
+    if (idx < 0) throw new Error(`Task '${taskId}' was not found.`);
+
+    const current = tasks[idx];
+    const title = patch.title === undefined ? current.title : patch.title.trim();
+    if (title.length < 2) throw new Error("Title must be at least 2 characters.");
+
+    const status = patch.status ?? current.status;
+    const updated: BoardTask = {
+      ...current,
+      title,
+      description: patch.description === undefined ? current.description : patch.description.trim(),
+      status,
+      priority: patch.priority ?? current.priority,
+      assignee: patch.assignee === undefined ? current.assignee : patch.assignee.trim() || "Unassigned",
+      storyPoints: patch.storyPoints ?? current.storyPoints,
+      tags: patch.tags === undefined ? current.tags : patch.tags.map((t) => t.trim().toLowerCase()).filter(Boolean),
+      updatedAtUtc: new Date().toISOString(),
+      isCompleted: status === "Done"
+    };
+    if ("dueDate" in patch) {
+      if (patch.dueDate) updated.dueDate = patch.dueDate;
+      else delete updated.dueDate;
+    }
+
+    tasks[idx] = updated;
+    writeJson(TASKS_KEY, tasks);
+    return updated;
+  },
+
+  getComments(taskId: string): TaskComment[] {
+    return readJson<TaskComment[]>(COMMENTS_KEY, []).filter((c) => c.taskId === taskId);
+  },
+
+  addComment(taskId: string, author: string, body: string): TaskComment {
+    const text = body.trim();
+    if (!text) throw new Error("Write something before posting.");
+    if (text.length > 1000) throw new Error("Comments are limited to 1000 characters.");
+    const comment: TaskComment = {
+      id: crypto.randomUUID(),
+      taskId,
+      author,
+      body: text,
+      createdAtUtc: new Date().toISOString()
+    };
+    writeJson(COMMENTS_KEY, [...readJson<TaskComment[]>(COMMENTS_KEY, []), comment]);
+    return comment;
+  },
+
+  deleteComment(commentId: string): void {
+    writeJson(
+      COMMENTS_KEY,
+      readJson<TaskComment[]>(COMMENTS_KEY, []).filter((c) => c.id !== commentId)
+    );
+  },
+
   deleteTask(taskId: string): void {
     const tasks = readJson(TASKS_KEY, DEFAULT_TASKS).filter((t) => t.id !== taskId);
     writeJson(TASKS_KEY, tasks);
+    writeJson(
+      COMMENTS_KEY,
+      readJson<TaskComment[]>(COMMENTS_KEY, []).filter((c) => c.taskId !== taskId)
+    );
   },
 
   getSummary(sprintId?: string): BoardSummary {

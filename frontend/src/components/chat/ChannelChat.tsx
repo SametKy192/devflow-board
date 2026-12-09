@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MessageSquare, Pencil, SmilePlus, Trash2, X } from "lucide-react";
+import { ListPlus, MessageSquare, Pencil, SmilePlus, Trash2, X } from "lucide-react";
 import { MAX_MESSAGE_LENGTH } from "../../data/chatRepository";
 import { isTypingTarget } from "../../lib/hooks";
 import { mentions, renderMessage } from "../../lib/markdown";
@@ -18,6 +18,7 @@ interface ChannelChatProps {
   onEdit: (messageId: string, body: string) => void;
   onDelete: (messageId: string) => void;
   onReact: (messageId: string, emoji: string) => void;
+  onCreateTask: (message: Message) => void;
 }
 
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
@@ -32,7 +33,7 @@ function dayLabel(iso: string) {
   return dayFmt.format(d);
 }
 
-export function ChannelChat({ channel, messages, users, me, lastReadAt, onSend, onEdit, onDelete, onReact }: ChannelChatProps) {
+export function ChannelChat({ channel, messages, users, me, lastReadAt, onSend, onEdit, onDelete, onReact, onCreateTask }: ChannelChatProps) {
   const [threadId, setThreadId] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -89,6 +90,7 @@ export function ChannelChat({ channel, messages, users, me, lastReadAt, onSend, 
                     onEdit={onEdit}
                     onDelete={onDelete}
                     onReact={onReact}
+                    onCreateTask={onCreateTask}
                   />
                 </li>
               );
@@ -108,12 +110,12 @@ export function ChannelChat({ channel, messages, users, me, lastReadAt, onSend, 
             </button>
           </div>
           <div className="chat-scroll">
-            <MessageRow message={thread} author={userOf(thread.authorId)} users={users} me={me} replies={[]} inThread onEdit={onEdit} onDelete={onDelete} onReact={onReact} />
+            <MessageRow message={thread} author={userOf(thread.authorId)} users={users} me={me} replies={[]} inThread onEdit={onEdit} onDelete={onDelete} onReact={onReact} onCreateTask={onCreateTask} />
             <div className="divider day"><span>{repliesOf(thread.id).length} replies</span></div>
             <ul className="msg-list">
               {repliesOf(thread.id).map((r) => (
                 <li key={r.id}>
-                  <MessageRow message={r} author={userOf(r.authorId)} users={users} me={me} replies={[]} inThread onEdit={onEdit} onDelete={onDelete} onReact={onReact} />
+                  <MessageRow message={r} author={userOf(r.authorId)} users={users} me={me} replies={[]} inThread onEdit={onEdit} onDelete={onDelete} onReact={onReact} onCreateTask={onCreateTask} />
                 </li>
               ))}
             </ul>
@@ -136,9 +138,10 @@ interface MessageRowProps {
   onEdit: (id: string, body: string) => void;
   onDelete: (id: string) => void;
   onReact: (id: string, emoji: string) => void;
+  onCreateTask: (message: Message) => void;
 }
 
-function MessageRow({ message, author, users, me, replies, inThread, onOpenThread, onEdit, onDelete, onReact }: MessageRowProps) {
+function MessageRow({ message, author, users, me, replies, inThread, onOpenThread, onEdit, onDelete, onReact, onCreateTask }: MessageRowProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.body);
   const [error, setError] = useState("");
@@ -249,6 +252,9 @@ function MessageRow({ message, author, users, me, replies, inThread, onOpenThrea
               <MessageSquare size={16} />
             </button>
           )}
+          <button type="button" className="icon-btn" aria-label="Create task from message" title="Create task" onClick={() => onCreateTask(message)}>
+            <ListPlus size={16} />
+          </button>
           {mine && (
             <>
               <button type="button" className="icon-btn" aria-label="Edit message" onClick={() => { setDraft(message.body); setEditing(true); }}>

@@ -21,6 +21,16 @@ export interface BoardTask {
   createdAtUtc: string;
   updatedAtUtc: string;
   isCompleted: boolean;
+  /** Optional deadline, YYYY-MM-DD. */
+  dueDate?: string;
+}
+
+export interface TaskComment {
+  id: string;
+  taskId: string;
+  author: string;
+  body: string;
+  createdAtUtc: string;
 }
 
 export interface Sprint {
@@ -51,7 +61,10 @@ export interface CreateTaskPayload {
   assignee: string;
   storyPoints: number;
   tags: string[];
+  dueDate?: string;
 }
+
+export type UpdateTaskPayload = Partial<Omit<CreateTaskPayload, "sprintId">>;
 
 export const BOARD_COLUMNS: { id: BoardTaskStatus; label: string; accent: string }[] = [
   { id: "Backlog", label: "Backlog", accent: "#64748b" },

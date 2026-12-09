@@ -7,20 +7,23 @@ import { BOARD_COLUMNS, type BoardTaskStatus, type CreateTaskPayload, type TaskP
 interface CreateTaskModalProps {
   sprintId: string;
   initialStatus: BoardTaskStatus;
+  /** Prefill, e.g. when a task is created from a chat message. */
+  initial?: { title?: string; description?: string };
   onClose: () => void;
   onSubmit: (payload: CreateTaskPayload) => Promise<void>;
 }
 
 const POINTS = [1, 2, 3, 5, 8, 13];
 
-export function CreateTaskModal({ sprintId, initialStatus, onClose, onSubmit }: CreateTaskModalProps) {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
+export function CreateTaskModal({ sprintId, initialStatus, initial, onClose, onSubmit }: CreateTaskModalProps) {
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [description, setDescription] = useState(initial?.description ?? "");
   const [status, setStatus] = useState<BoardTaskStatus>(initialStatus);
   const [priority, setPriority] = useState<TaskPriority>("Medium");
   const [assignee, setAssignee] = useState("Samet");
   const [storyPoints, setStoryPoints] = useState(3);
   const [tagsRaw, setTagsRaw] = useState("");
+  const [dueDate, setDueDate] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,7 +44,8 @@ export function CreateTaskModal({ sprintId, initialStatus, onClose, onSubmit }: 
         priority,
         assignee: assignee.trim() || "Unassigned",
         storyPoints,
-        tags: tagsRaw.split(",").map((t) => t.trim()).filter(Boolean)
+        tags: tagsRaw.split(",").map((t) => t.trim()).filter(Boolean),
+        dueDate: dueDate || undefined
       });
       onClose();
     } catch (err) {
@@ -128,10 +132,16 @@ export function CreateTaskModal({ sprintId, initialStatus, onClose, onSubmit }: 
             </label>
           </div>
 
-          <label className="field">
-            <span>Tags (comma-separated)</span>
-            <input className="input" placeholder="frontend, ux" value={tagsRaw} onChange={(e) => setTagsRaw(e.target.value)} />
-          </label>
+          <div className="field-row">
+            <label className="field">
+              <span>Tags (comma-separated)</span>
+              <input className="input" placeholder="frontend, ux" value={tagsRaw} onChange={(e) => setTagsRaw(e.target.value)} />
+            </label>
+            <label className="field">
+              <span>Due date</span>
+              <input className="input" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+            </label>
+          </div>
 
           {error && (
             <p className="form-error" role="alert">

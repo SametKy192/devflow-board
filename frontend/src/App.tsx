@@ -4,6 +4,7 @@ import { boardApi, isDemoMode } from "./api/boardApi";
 import { CreateTaskModal } from "./components/CreateTaskModal";
 import { FilterBar } from "./components/FilterBar";
 import { KanbanColumn } from "./components/KanbanColumn";
+import { TaskDetailPanel } from "./components/TaskDetailPanel";
 import { SprintSummary } from "./components/SprintSummary";
 import { Toasts, type ToastData } from "./components/Toasts";
 import { AppRail } from "./components/shell/AppRail";
@@ -17,6 +18,7 @@ import { isTypingTarget, useDebounced, useTheme } from "./lib/hooks";
 import { unreadCount } from "./data/chatRepository";
 import { useChat } from "./lib/useChat";
 import { useWorkspace } from "./lib/useWorkspace";
+import type { Message } from "./types/chat";
 import { BOARD_CHANNEL_ID, type RailId } from "./lib/workspace";
 import type { Team } from "./types/workspace";
 import {
@@ -26,7 +28,8 @@ import {
   type BoardTaskStatus,
   type CreateTaskPayload,
   type Sprint,
-  type TaskPriority
+  type TaskPriority,
+  type UpdateTaskPayload
 } from "./types/board";
 
 const errorMessage = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
@@ -52,6 +55,8 @@ export default function App() {
   const [priority, setPriority] = useState<TaskPriority | "ALL">("ALL");
   const [loading, setLoading] = useState(true);
   const [createStatus, setCreateStatus] = useState<BoardTaskStatus | null>(null);
+  const [createPrefill, setCreatePrefill] = useState<{ title: string; description: string } | undefined>();
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastData[]>([]);
 
   const searchRef = useRef<HTMLInputElement>(null);
@@ -131,6 +136,7 @@ export default function App() {
         searchRef.current?.focus();
       } else if ((e.key === "n" || e.key === "N") && onBoard && selectedSprintId && createStatus === null) {
         e.preventDefault();
+        setCreatePrefill(undefined);
         setCreateStatus("Todo");
       }
     };
@@ -138,6 +144,7 @@ export default function App() {
     return () => window.removeEventListener("keydown", handler);
   }, [onBoard, selectedSprintId, createStatus]);
 
+  const openTask = useMemo(() => tasks.find((t) => t.id === openTaskId), [tasks, openTaskId]);
   const activeSprint = useMemo(() => sprints.find((s) => s.id === selectedSprintId), [sprints, selectedSprintId]);
 
   const tasksByStatus = useMemo(() => {
@@ -175,6 +182,29 @@ export default function App() {
   async function handleCreateTask(payload: CreateTaskPayload) {
     await boardApi.createTask(payload);
     await loadBoard(selectedSprintId, debouncedSearch, priority);
+    if (onPosts) {
+      pushToast({
+        kind: "info",
+        message: `Task “${payload.title}” added to the board`,
+        action: { label: "View board", run: () => { setChannelId(BOARD_CHANNEL_ID); setTab("board"); } }
+      });
+    }
+  }
+
+  async function handleSaveTask(taskId: string, patch: UpdateTaskPayload) {
+    await boardApi.updateTask(taskId, patch);
+    await loadBoard(selectedSprintId, debouncedSearch, priority);
+  }
+
+  function handleCreateFromMessage(message: Message) {
+    const author = workspace.users.find((u) => u.id === message.authorId)?.name ?? "a teammate";
+    const text = message.body.replace(/s+/g, " ").trim();
+    setCreatePrefill({
+      title: text.length > 80 ? `${text.slice(0, 79)}…` : text,
+      description: `From a message by ${author} in #${channel?.name ?? "channel"}:
+${message.body}`
+    });
+    setCreateStatus("Todo");
   }
 
   async function handleDeleteTask(taskId: string) {
@@ -182,6 +212,7 @@ export default function App() {
     const removed = tasks.find((t) => t.id === taskId);
     if (!removed) return;
     setTasks((prev) => prev.filter((t) => t.id !== taskId));
+    setOpenTaskId((open) => (open === taskId ? null : open));
 
     try {
       await boardApi.deleteTask(taskId);
@@ -192,9 +223,9 @@ export default function App() {
         action: {
           label: "Undo",
           run: () => {
-            const { title, description, sprintId, status, priority: prio, assignee, storyPoints, tags } = removed;
+            const { title, description, sprintId, status, priority: prio, assignee, storyPoints, tags, dueDate } = removed;
             boardApi
-              .createTask({ title, description, sprintId, status, priority: prio, assignee, storyPoints, tags })
+              .createTask({ title, description, sprintId, status, priority: prio, assignee, storyPoints, tags, dueDate })
               .then(() => loadBoard(selectedSprintId, debouncedSearch, priority))
               .catch((err) => pushToast({ kind: "error", message: errorMessage(err, "Could not restore the task.") }));
           }
@@ -314,7 +345,10 @@ export default function App() {
               <FilterBar
                 priority={priority}
                 onPriorityChange={setPriority}
-                onOpenCreate={() => setCreateStatus("Todo")}
+                onOpenCreate={() => {
+                  setCreatePrefill(undefined);
+                  setCreateStatus("Todo");
+                }}
                 onRefresh={() => loadBoard(selectedSprintId, debouncedSearch, priority)}
               />
               <main className="board">
@@ -328,7 +362,12 @@ export default function App() {
                     loading={loading}
                     onDropTask={handleMoveTask}
                     onDeleteTask={handleDeleteTask}
-                    onAddTask={setCreateStatus}
+                    onAddTask={(status) => {
+                      setCreatePrefill(undefined);
+                      setCreateStatus(status);
+                    }}
+                    onOpenTask={setOpenTaskId}
+                    selectedTaskId={openTaskId}
                   />
                 ))}
               </main>
@@ -344,6 +383,7 @@ export default function App() {
               onEdit={(id, body) => runChat((r) => r.edit(id, body))}
               onDelete={(id) => runChat((r) => r.remove(id))}
               onReact={(id, emoji) => runChat((r) => r.toggleReaction(id, emoji, me.id))}
+              onCreateTask={handleCreateFromMessage}
             />
           ) : (
             <ComingSoon icon={placeholder.icon} title={placeholder.title} day={placeholder.day}>
@@ -351,6 +391,18 @@ export default function App() {
             </ComingSoon>
           )}
         </div>
+
+        {onBoard && openTask && (
+          <TaskDetailPanel
+            key={openTask.id}
+            task={openTask}
+            meName={me.name}
+            assigneeOptions={workspace.users.map((u) => u.name)}
+            onClose={() => setOpenTaskId(null)}
+            onSave={handleSaveTask}
+            onDelete={handleDeleteTask}
+          />
+        )}
 
         {rail === "teams" && membersOpen && channel && (
           <MembersPanel
@@ -367,6 +419,7 @@ export default function App() {
         <CreateTaskModal
           sprintId={selectedSprintId}
           initialStatus={createStatus}
+          initial={createPrefill}
           onClose={() => setCreateStatus(null)}
           onSubmit={handleCreateTask}
         />
