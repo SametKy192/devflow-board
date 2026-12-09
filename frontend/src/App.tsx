@@ -13,6 +13,9 @@ import { Sidebar } from "./components/shell/Sidebar";
 import { TopBar } from "./components/shell/TopBar";
 import { CreateChannelDialog, CreateTeamDialog, ProfileDialog } from "./components/workspace/Dialogs";
 import { ChannelChat } from "./components/chat/ChannelChat";
+import { CalendarView, type NewMeetingFields } from "./components/calendar/CalendarView";
+import { LocalMeetingRepository } from "./data/meetingRepository";
+import { endTime, parseDay, todayDay } from "./lib/calendar";
 import { MembersPanel } from "./components/workspace/MembersPanel";
 import { isTypingTarget, useDebounced, useTheme } from "./lib/hooks";
 import { unreadCount } from "./data/chatRepository";
@@ -42,6 +45,9 @@ export default function App() {
   const { data: workspace, me, run } = useWorkspace();
   const [dialog, setDialog] = useState<"team" | "profile" | { channelOf: Team } | null>(null);
   const { chat, run: runChat, send: sendMessage } = useChat(workspace.meId, workspace.users);
+  const meetingRepo = useMemo(() => new LocalMeetingRepository(), []);
+  const [meetings, setMeetings] = useState(() => meetingRepo.load());
+  const reminded = useRef(new Set<string>());
   const [membersOpen, setMembersOpen] = useState(false);
   const [tab, setTab] = useState<"posts" | "board">("board");
   const [visitReadAt, setVisitReadAt] = useState("");
@@ -191,6 +197,20 @@ export default function App() {
     }
   }
 
+  function handleCreateMeeting(input: NewMeetingFields) {
+    setMeetings(meetingRepo.create({ ...input, organizerId: me.id }));
+    const day = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" }).format(parseDay(input.date));
+    const card = `📅 **${input.title.trim()}** · ${day}, ${input.startTime}–${endTime(input.startTime, input.durationMin)}${input.notes.trim() ? `
+${input.notes.trim()}` : ""}`;
+    runChat((r) => r.send({ channelId: input.channelId, authorId: me.id, body: card }));
+    pushToast({ kind: "info", message: `Meeting “${input.title.trim()}” scheduled and posted to the channel` });
+  }
+
+  function handleDeleteMeeting(id: string) {
+    setMeetings(meetingRepo.remove(id));
+    pushToast({ kind: "info", message: "Meeting cancelled" });
+  }
+
   async function handleSaveTask(taskId: string, patch: UpdateTaskPayload) {
     await boardApi.updateTask(taskId, patch);
     await loadBoard(selectedSprintId, debouncedSearch, priority);
@@ -237,6 +257,25 @@ ${message.body}`
     }
   }
 
+  // Reminder toast for meetings you attend that start within the next 10 minutes.
+  useEffect(() => {
+    const check = () => {
+      const now = new Date();
+      for (const m of meetings) {
+        if (m.date !== todayDay() || !m.attendeeIds.includes(me.id) || reminded.current.has(m.id)) continue;
+        const [h, min] = m.startTime.split(":").map(Number);
+        const minutesAway = h * 60 + min - (now.getHours() * 60 + now.getMinutes());
+        if (minutesAway >= 0 && minutesAway <= 10) {
+          reminded.current.add(m.id);
+          pushToast({ kind: "info", message: `“${m.title}” starts ${minutesAway === 0 ? "now" : `in ${minutesAway} min`}` });
+        }
+      }
+    };
+    check();
+    const id = window.setInterval(check, 30_000);
+    return () => window.clearInterval(id);
+  }, [meetings, me.id, pushToast]);
+
   const unread = useMemo(
     () => Object.fromEntries(workspace.channels.map((c) => [c.id, c.id === channelId && onPosts ? 0 : unreadCount(chat, c.id, me.id)])),
     [workspace.channels, chat, me.id, channelId, onPosts]
@@ -255,7 +294,7 @@ ${message.body}`
   const placeholder = {
     activity: { icon: Bell, title: "Activity", day: 6, text: "Mentions, assignments and replies will be collected here." },
     chat: { icon: MessageSquare, title: "Chat", day: 7, text: "Direct messages and group chats (stretch goal). Channel conversations are under Teams → Posts." },
-    calendar: { icon: CalendarDays, title: "Calendar", day: 5, text: "Sprint dates, task deadlines and meetings in a week and month view." },
+    calendar: { icon: CalendarDays, title: "Calendar", day: 5, text: "" },
     teams: { icon: Users, title: channel?.name ?? "Channel", day: 3, text: "Channel conversations, threads and reactions." }
   }[rail];
 
@@ -384,6 +423,16 @@ ${message.body}`
               onDelete={(id) => runChat((r) => r.remove(id))}
               onReact={(id, emoji) => runChat((r) => r.toggleReaction(id, emoji, me.id))}
               onCreateTask={handleCreateFromMessage}
+            />
+          ) : rail === "calendar" ? (
+            <CalendarView
+              meetings={meetings}
+              sprints={sprints}
+              channels={workspace.channels}
+              users={workspace.users}
+              me={me}
+              onCreateMeeting={handleCreateMeeting}
+              onDeleteMeeting={handleDeleteMeeting}
             />
           ) : (
             <ComingSoon icon={placeholder.icon} title={placeholder.title} day={placeholder.day}>
