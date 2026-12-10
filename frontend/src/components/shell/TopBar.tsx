@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { Kanban, Menu, Moon, Search, Sun } from "lucide-react";
+import { Command, Kanban, Menu, Moon, Search, Sun } from "lucide-react";
 import { PRESENCE_LABEL, type User } from "../../types/workspace";
 import type { Theme } from "../../lib/hooks";
 import { Avatar } from "../Avatar";
@@ -13,9 +13,10 @@ interface TopBarProps {
   onToggleTheme: () => void;
   onOpenMenu: () => void;
   onOpenProfile: () => void;
+  onOpenPalette: () => void;
 }
 
-export function TopBar({ search, searchRef, theme, me, onSearchChange, onToggleTheme, onOpenMenu, onOpenProfile }: TopBarProps) {
+export function TopBar({ search, searchRef, theme, me, onSearchChange, onToggleTheme, onOpenMenu, onOpenProfile, onOpenPalette }: TopBarProps) {
   return (
     <header className="topbar">
       <div className="brand">
@@ -42,6 +43,9 @@ export function TopBar({ search, searchRef, theme, me, onSearchChange, onToggleT
       </div>
 
       <div className="topbar-right">
+        <button type="button" className="icon-btn" aria-label="Open command palette (Ctrl+K)" title="Search everything (Ctrl+K)" onClick={onOpenPalette}>
+          <Command size={18} />
+        </button>
         <button
           type="button"
           className="icon-btn"

@@ -10,6 +10,7 @@ import { Toasts, type ToastData } from "./components/Toasts";
 import { AppRail } from "./components/shell/AppRail";
 import { ComingSoon } from "./components/shell/ComingSoon";
 import { Sidebar } from "./components/shell/Sidebar";
+import { CommandPalette, type PaletteAction } from "./components/shell/CommandPalette";
 import { TopBar } from "./components/shell/TopBar";
 import { CreateChannelDialog, CreateTeamDialog, ProfileDialog } from "./components/workspace/Dialogs";
 import { ChannelChat } from "./components/chat/ChannelChat";
@@ -23,7 +24,7 @@ import { useChat } from "./lib/useChat";
 import { useWorkspace } from "./lib/useWorkspace";
 import type { Message } from "./types/chat";
 import { BOARD_CHANNEL_ID, type RailId } from "./lib/workspace";
-import type { Team } from "./types/workspace";
+import { PRESENCE_LABEL, type Team } from "./types/workspace";
 import {
   BOARD_COLUMNS,
   type BoardSummary,
@@ -51,6 +52,7 @@ export default function App() {
   const [membersOpen, setMembersOpen] = useState(false);
   const [tab, setTab] = useState<"posts" | "board">("board");
   const [visitReadAt, setVisitReadAt] = useState("");
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   const [sprints, setSprints] = useState<Sprint[]>([]);
   const [selectedSprintId, setSelectedSprintId] = useState("");
@@ -132,6 +134,18 @@ export default function App() {
   useEffect(() => {
     if (onPosts) runChat((r) => r.markRead(channelId));
   }, [onPosts, channelId, channelMessageCount, runChat]);
+
+  // Ctrl/Cmd+K toggles the command palette, even while typing.
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
 
   // Keyboard shortcuts: N = new task, / = focus search.
   useEffect(() => {
@@ -291,6 +305,42 @@ ${message.body}`
     pushToast({ kind: "info", message: "Channel deleted" });
   }
 
+  function runPalette(action: PaletteAction) {
+    setPaletteOpen(false);
+    switch (action.kind) {
+      case "channel":
+      case "message":
+        setRail("teams");
+        setChannelId(action.channelId);
+        setTab(action.channelId === BOARD_CHANNEL_ID ? "board" : "posts");
+        setDrawerOpen(false);
+        break;
+      case "task":
+        setRail("teams");
+        setChannelId(BOARD_CHANNEL_ID);
+        setTab("board");
+        setSelectedSprintId(action.sprintId);
+        setSearch("");
+        setPriority("ALL");
+        setOpenTaskId(action.taskId);
+        break;
+      case "calendar":
+        setRail("calendar");
+        break;
+      case "theme":
+        toggleTheme();
+        break;
+      case "profile":
+        setDialog("profile");
+        break;
+      case "person": {
+        const user = workspace.users.find((u) => u.id === action.userId);
+        if (user) pushToast({ kind: "info", message: `${user.name} · ${user.title} · ${PRESENCE_LABEL[user.presence]}` });
+        break;
+      }
+    }
+  }
+
   const placeholder = {
     activity: { icon: Bell, title: "Activity", day: 6, text: "Mentions, assignments and replies will be collected here." },
     chat: { icon: MessageSquare, title: "Chat", day: 7, text: "Direct messages and group chats (stretch goal). Channel conversations are under Teams → Posts." },
@@ -309,6 +359,7 @@ ${message.body}`
         onSearchChange={setSearch}
         onToggleTheme={toggleTheme}
         onOpenMenu={() => setDrawerOpen(true)}
+        onOpenPalette={() => setPaletteOpen(true)}
       />
 
       <div className="shell-body">
@@ -498,6 +549,17 @@ ${message.body}`
             run((repo) => repo.updateProfile(me.id, { name, title }));
             run((repo) => repo.setPresence(me.id, presence));
           }}
+        />
+      )}
+
+      {paletteOpen && (
+        <CommandPalette
+          channels={workspace.channels}
+          users={workspace.users}
+          messages={chat.messages}
+          theme={theme}
+          onClose={() => setPaletteOpen(false)}
+          onRun={runPalette}
         />
       )}
 
