@@ -2391,3 +2391,80 @@ button.me {
   padding: 1.5rem;
   color: var(--text-3);
 }
+
+/* Activity center */
+.activity {
+  padding: 1.25rem;
+  max-width: 760px;
+}
+
+.activity-title {
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+  margin-bottom: 0.75rem;
+}
+
+.activity-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-3);
+}
+
+.activity-list {
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.activity-item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  text-align: left;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.activity-item:hover {
+  border-color: var(--border-strong);
+}
+
+.activity-item:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+.activity-item.unseen {
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+}
+
+.activity-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.9rem;
+}
+
+.activity-body {
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.activity-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--text-3);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}

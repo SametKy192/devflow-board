@@ -9,6 +9,8 @@ import { SprintSummary } from "./components/SprintSummary";
 import { Toasts, type ToastData } from "./components/Toasts";
 import { AppRail } from "./components/shell/AppRail";
 import { ComingSoon } from "./components/shell/ComingSoon";
+import { ActivityView } from "./components/shell/ActivityView";
+import { buildActivity, unseenActivity } from "./lib/activity";
 import { Sidebar } from "./components/shell/Sidebar";
 import { CommandPalette, type PaletteAction } from "./components/shell/CommandPalette";
 import { TopBar } from "./components/shell/TopBar";
@@ -53,6 +55,13 @@ export default function App() {
   const [tab, setTab] = useState<"posts" | "board">("board");
   const [visitReadAt, setVisitReadAt] = useState("");
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [activitySeenAt, setActivitySeenAt] = useState(() => {
+    try {
+      return localStorage.getItem("devflow-activity-seen") ?? "";
+    } catch {
+      return "";
+    }
+  });
 
   const [sprints, setSprints] = useState<Sprint[]>([]);
   const [selectedSprintId, setSelectedSprintId] = useState("");
@@ -134,6 +143,23 @@ export default function App() {
   useEffect(() => {
     if (onPosts) runChat((r) => r.markRead(channelId));
   }, [onPosts, channelId, channelMessageCount, runChat]);
+
+  const activity = useMemo(() => buildActivity(chat.messages, me), [chat.messages, me]);
+  const unseen = unseenActivity(activity, activitySeenAt);
+  const newestActivity = activity[0]?.message.createdAtUtc ?? "";
+  // Opening Activity marks everything currently listed as seen (the badge clears on leaving the view).
+  useEffect(() => {
+    if (rail !== "activity" || !newestActivity || newestActivity <= activitySeenAt) return;
+    const timer = window.setTimeout(() => {
+      setActivitySeenAt(newestActivity);
+      try {
+        localStorage.setItem("devflow-activity-seen", newestActivity);
+      } catch {
+        /* storage unavailable; the badge just resets on reload */
+      }
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [rail, newestActivity, activitySeenAt]);
 
   // Ctrl/Cmd+K toggles the command palette, even while typing.
   useEffect(() => {
@@ -365,7 +391,7 @@ ${message.body}`
       <div className="shell-body">
         <AppRail
           active={rail}
-          badges={{ teams: Object.values(unread).reduce((sum, n) => sum + n, 0) }}
+          badges={{ teams: Object.values(unread).reduce((sum, n) => sum + n, 0), activity: unseen }}
           onSelect={(id) => {
             setRail(id);
             if (id === "teams") setDrawerOpen(false);
@@ -474,6 +500,18 @@ ${message.body}`
               onDelete={(id) => runChat((r) => r.remove(id))}
               onReact={(id, emoji) => runChat((r) => r.toggleReaction(id, emoji, me.id))}
               onCreateTask={handleCreateFromMessage}
+            />
+          ) : rail === "activity" ? (
+            <ActivityView
+              items={activity}
+              seenAt={activitySeenAt}
+              channels={workspace.channels}
+              users={workspace.users}
+              onOpen={(id) => {
+                setChannelId(id);
+                setTab("posts");
+                setRail("teams");
+              }}
             />
           ) : rail === "calendar" ? (
             <CalendarView

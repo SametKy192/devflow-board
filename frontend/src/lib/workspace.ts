@@ -4,7 +4,7 @@ import { Bell, CalendarDays, MessageSquare, Users, type LucideIcon } from "lucid
 export type RailId = "activity" | "chat" | "teams" | "calendar";
 
 export const RAIL_ITEMS: { id: RailId; label: string; icon: LucideIcon; day: number; unread?: number }[] = [
-  { id: "activity", label: "Activity", icon: Bell, day: 6, unread: 3 },
+  { id: "activity", label: "Activity", icon: Bell, day: 6 },
   { id: "chat", label: "Chat", icon: MessageSquare, day: 7 },
   { id: "teams", label: "Teams", icon: Users, day: 2 },
   { id: "calendar", label: "Calendar", icon: CalendarDays, day: 5 }
