@@ -9,6 +9,8 @@ import { SprintSummary } from "./components/SprintSummary";
 import { Toasts, type ToastData } from "./components/Toasts";
 import { AppRail } from "./components/shell/AppRail";
 import { ComingSoon } from "./components/shell/ComingSoon";
+import { FilesView } from "./components/shell/FilesView";
+import { extractLinks } from "./lib/links";
 import { ActivityView } from "./components/shell/ActivityView";
 import { buildActivity, unseenActivity } from "./lib/activity";
 import { Sidebar } from "./components/shell/Sidebar";
@@ -52,7 +54,7 @@ export default function App() {
   const [meetings, setMeetings] = useState(() => meetingRepo.load());
   const reminded = useRef(new Set<string>());
   const [membersOpen, setMembersOpen] = useState(false);
-  const [tab, setTab] = useState<"posts" | "board">("board");
+  const [tab, setTab] = useState<"posts" | "board" | "files">("board");
   const [visitReadAt, setVisitReadAt] = useState("");
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [activitySeenAt, setActivitySeenAt] = useState(() => {
@@ -144,6 +146,7 @@ export default function App() {
     if (onPosts) runChat((r) => r.markRead(channelId));
   }, [onPosts, channelId, channelMessageCount, runChat]);
 
+  const channelLinks = useMemo(() => extractLinks(chat.messages, channelId), [chat.messages, channelId]);
   const activity = useMemo(() => buildActivity(chat.messages, me), [chat.messages, me]);
   const unseen = unseenActivity(activity, activitySeenAt);
   const newestActivity = activity[0]?.message.createdAtUtc ?? "";
@@ -433,8 +436,8 @@ ${message.body}`
                 <button type="button" role="tab" className="tab" aria-selected={tab === "board"} onClick={() => { setChannelId(BOARD_CHANNEL_ID); setTab("board"); }}>
                   Board
                 </button>
-                <button type="button" role="tab" className="tab" aria-selected="false" aria-disabled="true" title="Coming Day 6">
-                  Files<small>Day 6</small>
+                <button type="button" role="tab" className="tab" aria-selected={tab === "files"} onClick={() => setTab("files")}>
+                  Files
                 </button>
               </div>
               <button
@@ -501,6 +504,8 @@ ${message.body}`
               onReact={(id, emoji) => runChat((r) => r.toggleReaction(id, emoji, me.id))}
               onCreateTask={handleCreateFromMessage}
             />
+          ) : rail === "teams" && tab === "files" && channel ? (
+            <FilesView links={channelLinks} users={workspace.users} />
           ) : rail === "activity" ? (
             <ActivityView
               items={activity}
