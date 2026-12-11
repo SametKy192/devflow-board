@@ -1,3 +1,11 @@
+## 2026-12-11
+
+**Yapıldı:** Gün 7 erişilebilirlik başlangıcı: klavye kullanıcıları için "Skip to main content" bağlantısı eklendi (Tab ile görünür, ana içeriğe atlar).
+**Commit:** c6aef1c feat(day-7): skip-to-content link for keyboard users
+**Geçen doğrulama:** npm ci, npm run build (tsc + vite).
+**Doğrulanmayan:** tarayıcıda denenmedi; test altyapısı yok, test eklenmedi. Üst çubuk global arama zaten Ctrl+K paletiyle karşılanıyor.
+**Sıradaki öneri:** Gün 7: BroadcastChannel canlı senkron, ardından cila ve README.
+
 ## 2026-12-10 (ikinci dilim)
 
 **Yapıldı:** Files sekmesi artık çalışıyor: kanalda paylaşılan bağlantıları (yinelenenler tek, en yeni üstte) kimin paylaştığı ve zamanıyla listeler. Dosya eki henüz desteklenmediği için şimdilik yalnızca bağlantılar.
