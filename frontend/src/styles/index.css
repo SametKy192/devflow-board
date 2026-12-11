@@ -119,6 +119,27 @@ button {
   min-height: 0;
 }
 
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -3rem;
+  z-index: 100;
+  padding: 0.5rem 0.9rem;
+  border-radius: 6px;
+  background: var(--accent, #5b5fc7);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+.main:focus {
+  outline: none;
+}
+
 .shell-body {
   flex: 1;
   min-height: 0;

@@ -379,6 +379,9 @@ ${message.body}`
 
   return (
     <div className="shell">
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
       <TopBar
         search={search}
         searchRef={searchRef}
@@ -421,7 +424,7 @@ ${message.body}`
           </>
         )}
 
-        <div className="main">
+        <div className="main" id="main-content" tabIndex={-1}>
           {rail === "teams" && (
             <div className="channel-head">
               <h1 className="channel-name">
