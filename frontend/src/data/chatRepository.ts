@@ -8,9 +8,14 @@ export interface ChatRepository {
   remove(messageId: string): ChatData;
   toggleReaction(messageId: string, emoji: string, userId: string): ChatData;
   markRead(channelId: string): ChatData;
+  /** Re-reads storage; used when another tab changed the chat. */
+  reload(): ChatData;
+  /** Calls `onChange` when another tab commits a change. Returns an unsubscribe function. */
+  subscribe(onChange: () => void): () => void;
 }
 
 const STORAGE_KEY = "devflow-chat-v1";
+const CHANNEL_NAME = "devflow-chat-sync";
 export const MAX_MESSAGE_LENGTH = 2000;
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
@@ -49,6 +54,9 @@ const newId = () => `m-${Date.now().toString(36)}-${(counter++).toString(36)}`;
 
 export class LocalChatRepository implements ChatRepository {
   private data: ChatData;
+  /** Same-origin tabs talk through this channel; absent where BroadcastChannel is unsupported. */
+  private readonly channel: BroadcastChannel | null =
+    typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(CHANNEL_NAME);
 
   constructor(private readonly meId: string) {
     this.data = this.read() ?? seed();
@@ -70,7 +78,21 @@ export class LocalChatRepository implements ChatRepository {
     } catch {
       /* storage can be blocked or full; the session keeps working in memory */
     }
+    this.channel?.postMessage("changed");
     return next;
+  }
+
+  reload(): ChatData {
+    this.data = this.read() ?? this.data;
+    return this.data;
+  }
+
+  subscribe(onChange: () => void): () => void {
+    if (!this.channel) return () => {};
+    const channel = this.channel;
+    const handler = () => onChange();
+    channel.addEventListener("message", handler);
+    return () => channel.removeEventListener("message", handler);
   }
 
   private mapMessage(id: string, change: (m: Message) => Message): ChatData {

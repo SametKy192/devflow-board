@@ -19,6 +19,9 @@ export function useChat(meId: string, users: User[]) {
   const usersRef = useRef(users);
   usersRef.current = users;
 
+  // Another tab changed the chat: pick up its messages.
+  useEffect(() => repo.subscribe(() => setData(repo.reload())), [repo]);
+
   useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
 
   /** Runs a repository change; validation errors propagate to the caller so the composer can show them. */
