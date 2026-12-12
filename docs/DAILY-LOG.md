@@ -1,3 +1,11 @@
+## 2026-12-12
+
+**Yapıldı:** Gün 7 canlı senkron: aynı tarayıcıdaki sekmeler BroadcastChannel ile sohbet değişikliklerini birbirine anında yansıtır.
+**Commit:** feat(day-7): live chat sync across browser tabs via BroadcastChannel
+**Geçen doğrulama:** npm ci, npm run build (tsc + vite).
+**Doğrulanmayan:** iki sekmeyle tarayıcıda denenmedi; test altyapısı yok, test eklenmedi. Yalnızca sohbet senkronlanıyor (görev panosu, takvim ve çalışma alanı henüz değil).
+**Sıradaki öneri:** Aynı senkronu workspace/meeting verisine yaymak; sonra cila ve README.
+
 ## 2026-12-11
 
 **Yapıldı:** Gün 7 erişilebilirlik başlangıcı: klavye kullanıcıları için "Skip to main content" bağlantısı eklendi (Tab ile görünür, ana içeriğe atlar).
