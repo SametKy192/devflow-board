@@ -52,6 +52,8 @@ export default function App() {
   const { chat, run: runChat, send: sendMessage } = useChat(workspace.meId, workspace.users);
   const meetingRepo = useMemo(() => new LocalMeetingRepository(), []);
   const [meetings, setMeetings] = useState(() => meetingRepo.load());
+  // Another tab changed the meetings: pick up its changes.
+  useEffect(() => meetingRepo.subscribe(() => setMeetings(meetingRepo.reload())), [meetingRepo]);
   const reminded = useRef(new Set<string>());
   const [membersOpen, setMembersOpen] = useState(false);
   const [tab, setTab] = useState<"posts" | "board" | "files">("board");

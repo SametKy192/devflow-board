@@ -2,6 +2,7 @@ import { addDays, todayDay } from "../lib/calendar";
 import type { Meeting } from "../types/calendar";
 
 const STORAGE_KEY = "devflow-meetings-v1";
+const CHANNEL_NAME = "devflow-meetings-sync";
 export const MAX_TITLE_LENGTH = 100;
 
 export type NewMeeting = Omit<Meeting, "id">;
@@ -11,6 +12,10 @@ export interface MeetingRepository {
   load(): Meeting[];
   create(input: NewMeeting): Meeting[];
   remove(id: string): Meeting[];
+  /** Re-reads storage after another tab changed it. */
+  reload(): Meeting[];
+  /** Calls `onChange` when another tab changed the meetings; returns an unsubscribe function. */
+  subscribe(onChange: () => void): () => void;
 }
 
 function seed(): Meeting[] {
@@ -42,6 +47,9 @@ export function validateMeeting(input: NewMeeting): NewMeeting {
 
 export class LocalMeetingRepository implements MeetingRepository {
   private meetings: Meeting[];
+  /** Same-origin tabs talk through this channel; absent where BroadcastChannel is unsupported. */
+  private readonly channel: BroadcastChannel | null =
+    typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(CHANNEL_NAME);
 
   constructor() {
     this.meetings = this.read() ?? seed();
@@ -63,11 +71,25 @@ export class LocalMeetingRepository implements MeetingRepository {
     } catch {
       /* storage can be blocked or full; the session keeps working in memory */
     }
+    this.channel?.postMessage("changed");
     return next;
   }
 
   load() {
     return this.meetings;
+  }
+
+  reload() {
+    this.meetings = this.read() ?? this.meetings;
+    return this.meetings;
+  }
+
+  subscribe(onChange: () => void): () => void {
+    if (!this.channel) return () => {};
+    const channel = this.channel;
+    const handler = () => onChange();
+    channel.addEventListener("message", handler);
+    return () => channel.removeEventListener("message", handler);
   }
 
   create(input: NewMeeting) {
