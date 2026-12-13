@@ -1,3 +1,11 @@
+## 2026-12-13
+
+**Yapıldı:** Gün 7 canlı senkron genişledi: toplantılar da artık BroadcastChannel ile aynı tarayıcıdaki sekmelere anında yansır (bir sekmede oluşturulan/silinen toplantı diğerinde görünür).
+**Commit:** feat(day-7): live sync of meetings across browser tabs
+**Geçen doğrulama:** npm ci, npm run build (tsc + vite).
+**Doğrulanmayan:** iki sekmeyle tarayıcıda denenmedi; test altyapısı yok, test eklenmedi. Görev panosu ve çalışma alanı henüz senkronlanmıyor.
+**Sıradaki öneri:** Çalışma alanı (takım/kanal) verisini de senkronlamak; sonra cila ve README.
+
 ## 2026-12-12
 
 **Yapıldı:** Gün 7 canlı senkron: aynı tarayıcıdaki sekmeler BroadcastChannel ile sohbet değişikliklerini birbirine anında yansıtır.
