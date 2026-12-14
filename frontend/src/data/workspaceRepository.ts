@@ -18,10 +18,15 @@ export interface WorkspaceRepository {
   deleteChannel(channelId: string): WorkspaceData;
   setPresence(userId: string, presence: Presence): WorkspaceData;
   updateProfile(userId: string, patch: { name: string; title: string }): WorkspaceData;
+  /** Re-reads storage after another tab changed it. */
+  reload(): WorkspaceData;
+  /** Calls `onChange` when another tab changed the workspace; returns an unsubscribe function. */
+  subscribe(onChange: () => void): () => void;
 }
 
 export const BOARD_CHANNEL_ID = "sprint-board";
 const STORAGE_KEY = "devflow-workspace-v1";
+const CHANNEL_NAME = "devflow-workspace-sync";
 const ME_ID = "u-me";
 
 const users: User[] = [
@@ -76,6 +81,9 @@ function isWorkspaceData(v: unknown): v is WorkspaceData {
 
 export class LocalWorkspaceRepository implements WorkspaceRepository {
   private data: WorkspaceData;
+  /** Same-origin tabs talk through this channel; absent where BroadcastChannel is unsupported. */
+  private readonly channel: BroadcastChannel | null =
+    typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(CHANNEL_NAME);
 
   constructor() {
     this.data = this.read() ?? seed();
@@ -97,11 +105,25 @@ export class LocalWorkspaceRepository implements WorkspaceRepository {
     } catch {
       /* storage can be blocked or full; the session keeps working in memory */
     }
+    this.channel?.postMessage("changed");
     return next;
   }
 
   load() {
     return this.data;
+  }
+
+  reload() {
+    this.data = this.read() ?? this.data;
+    return this.data;
+  }
+
+  subscribe(onChange: () => void): () => void {
+    if (!this.channel) return () => {};
+    const channel = this.channel;
+    const handler = () => onChange();
+    channel.addEventListener("message", handler);
+    return () => channel.removeEventListener("message", handler);
   }
 
   createTeam({ name, description, memberIds }: { name: string; description: string; memberIds: string[] }) {
