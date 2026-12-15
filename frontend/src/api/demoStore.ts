@@ -174,12 +174,26 @@ function readJson<T>(key: string, fallback: T): T {
   }
 }
 
+/** Same-origin tabs talk through this channel; absent where BroadcastChannel is unsupported. */
+const syncChannel: BroadcastChannel | null =
+  typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("devflow-board-sync");
+
+/** Calls `onChange` when another tab changed the board; returns an unsubscribe function. */
+export function subscribeBoardChanges(onChange: () => void): () => void {
+  if (!syncChannel) return () => {};
+  const channel = syncChannel;
+  const handler = () => onChange();
+  channel.addEventListener("message", handler);
+  return () => channel.removeEventListener("message", handler);
+}
+
 function writeJson<T>(key: string, value: T): void {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
     // Ignore storage quota errors in restricted environments
   }
+  syncChannel?.postMessage("changed");
 }
 
 export const demoStore = {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bell, CalendarDays, Hash, Lock, MessageSquare, Users } from "lucide-react";
 import { boardApi, isDemoMode } from "./api/boardApi";
+import { subscribeBoardChanges } from "./api/demoStore";
 import { CreateTaskModal } from "./components/CreateTaskModal";
 import { FilterBar } from "./components/FilterBar";
 import { KanbanColumn } from "./components/KanbanColumn";
@@ -132,6 +133,15 @@ export default function App() {
 
   useEffect(() => {
     if (selectedSprintId) void loadBoard(selectedSprintId, debouncedSearch, priority);
+  }, [selectedSprintId, debouncedSearch, priority, loadBoard]);
+
+  // Another tab changed tasks or sprints (demo mode only): reload the board.
+  useEffect(() => {
+    if (!isDemoMode()) return;
+    return subscribeBoardChanges(() => {
+      void boardApi.getSprints().then(setSprints).catch(() => {});
+      if (selectedSprintId) void loadBoard(selectedSprintId, debouncedSearch, priority);
+    });
   }, [selectedSprintId, debouncedSearch, priority, loadBoard]);
 
   const onBoard = rail === "teams" && tab === "board" && channelId === BOARD_CHANNEL_ID;
