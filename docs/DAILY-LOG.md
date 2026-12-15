@@ -1,3 +1,11 @@
+## 2026-12-15
+
+**Yapıldı:** Gün 7 canlı senkron tamamlandı: görev panosu (görevler ve sprintler) da BroadcastChannel ile aynı tarayıcıdaki sekmelere anında yansır (demo modunda).
+**Commit:** feat(day-7): live sync of the task board across browser tabs
+**Geçen doğrulama:** npm ci, npm run build (tsc + vite).
+**Doğrulanmayan:** iki sekmeyle tarayıcıda denenmedi; test altyapısı yok, test eklenmedi. Görev yorumları açık panelde henüz yenilenmiyor.
+**Sıradaki öneri:** Test altyapısı (vitest) ve cila; ardından README.
+
 ## 2026-12-14
 
 **Yapıldı:** Gün 7 canlı senkron: takım, kanal ve profil/durum değişiklikleri de BroadcastChannel ile aynı tarayıcıdaki sekmelere anında yansır.
