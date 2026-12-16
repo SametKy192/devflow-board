@@ -1,3 +1,11 @@
+## 2026-12-16
+
+**Yapıldı:** Test altyapısı eklendi (npm test, Node'un yerleşik test aracı, yeni bağımlılık yok). İlk testler: paylaşılan bağlantı çıkarma, baş harfler ve renk tonu yardımcıları. tsc testleri derlemeden hariç tutuyor.
+**Commit:** test(day-7): add node test runner with tests for links and name helpers
+**Geçen doğrulama:** npm ci, npm test (4/4), npm run build (tsc + vite).
+**Doğrulanmayan:** tarayıcıda denenmedi (arayüz değişmedi).
+**Sıradaki öneri:** Gün 7 cila ve erişilebilirlik, ardından README.
+
 ## 2026-12-15
 
 **Yapıldı:** Gün 7 canlı senkron tamamlandı: görev panosu (görevler ve sprintler) da BroadcastChannel ile aynı tarayıcıdaki sekmelere anında yansır (demo modunda).
