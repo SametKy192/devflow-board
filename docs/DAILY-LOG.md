@@ -1,3 +1,11 @@
+## 2026-12-17
+
+**Yapıldı:** Gün 7 erişilebilirlik: bildirim kutuları (toast) fareyle üzerine gelince veya odaklanınca kapanma sayacını durduruyor; böylece okunabiliyor ve "Geri al" gibi düğmelere ulaşılabiliyor.
+**Commit:** feat(day-7): pause toast timer on hover and focus
+**Geçen doğrulama:** npm ci, npm test (4/4), npm run build (tsc + vite).
+**Doğrulanmayan:** tarayıcıda denenmedi; sayaç davranışı için test eklenmedi. Not: yerel main dalı geride kalmıştı, origin/main'e ileri sarılarak devam edildi.
+**Sıradaki öneri:** Gün 7 cila (modal odak tuzağı), ardından README güncellemesi.
+
 ## 2026-12-16
 
 **Yapıldı:** Test altyapısı eklendi (npm test, Node'un yerleşik test aracı, yeni bağımlılık yok). İlk testler: paylaşılan bağlantı çıkarma, baş harfler ve renk tonu yardımcıları. tsc testleri derlemeden hariç tutuyor.
