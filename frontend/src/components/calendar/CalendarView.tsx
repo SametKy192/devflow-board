@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, Plus, Trash2, Video, X } from "lucide-react";
 import { boardApi } from "../../api/boardApi";
 import { collectEvents, endTime, monthGrid, parseDay, shiftMonth, todayDay } from "../../lib/calendar";
-import { useEscape } from "../../lib/hooks";
+import { useEscape, useFocusTrap } from "../../lib/hooks";
 import { BOARD_CHANNEL_ID } from "../../lib/workspace";
 import type { BoardTask, Sprint } from "../../types/board";
 import type { CalendarEvent, Meeting } from "../../types/calendar";
@@ -179,6 +179,8 @@ function MeetingDialog({ day, channels, me, onClose, onCreate }: MeetingDialogPr
   const [error, setError] = useState("");
 
   useEscape(true, onClose);
+  const modalRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(modalRef);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -193,7 +195,7 @@ function MeetingDialog({ day, channels, me, onClose, onCreate }: MeetingDialogPr
 
   return (
     <div className="backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="meeting-title">
+      <div className="modal" ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="meeting-title">
         <div className="modal-head">
           <h2 id="meeting-title">New meeting</h2>
           <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>

@@ -1,6 +1,6 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Lock, X } from "lucide-react";
-import { useEscape } from "../../lib/hooks";
+import { useEscape, useFocusTrap } from "../../lib/hooks";
 import { PRESENCE_LABEL, type ChannelVisibility, type Presence, type Team, type User } from "../../types/workspace";
 import { Avatar } from "../Avatar";
 
@@ -15,13 +15,15 @@ interface ShellProps {
 
 function DialogShell({ title, submitLabel, onClose, onSubmit, error, children }: ShellProps) {
   useEscape(true, onClose);
+  const modalRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(modalRef);
   const handle = (e: FormEvent) => {
     e.preventDefault();
     onSubmit();
   };
   return (
     <div className="backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="modal" ref={modalRef} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
           <h2>{title}</h2>
           <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>

@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
-import { useEscape } from "../lib/hooks";
+import { useEscape, useFocusTrap } from "../lib/hooks";
 import { PRIORITIES } from "../lib/priority";
 import { BOARD_COLUMNS, type BoardTaskStatus, type CreateTaskPayload, type TaskPriority } from "../types/board";
 
@@ -28,6 +28,8 @@ export function CreateTaskModal({ sprintId, initialStatus, initial, onClose, onS
   const [error, setError] = useState<string | null>(null);
 
   useEscape(!submitting, onClose);
+  const modalRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(modalRef);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -56,7 +58,7 @@ export function CreateTaskModal({ sprintId, initialStatus, initial, onClose, onS
 
   return (
     <div className="backdrop" onMouseDown={(e) => e.target === e.currentTarget && !submitting && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="create-title">
+      <div className="modal" ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="create-title">
         <div className="modal-head">
           <h2 id="create-title">New task</h2>
           <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>
