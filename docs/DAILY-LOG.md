@@ -1,3 +1,11 @@
+## 2026-12-18
+
+**Yapıldı:** Gün 7 erişilebilirlik: pencerelerde (görev oluşturma, takım/kanal diyalogları, toplantı) Tab tuşu pencere içinde döner, kapanınca odak eski yerine geri gelir.
+**Commit:** feat(day-7): trap keyboard focus inside modal dialogs
+**Geçen doğrulama:** npm ci, npm test (7/7, yeni trapTabIndex testleri dahil), npm run build (tsc + vite).
+**Doğrulanmayan:** tarayıcıda denenmedi; görev detay paneli ve komut paleti tuzağa dahil değil. Not: yerel dal ayrık HEAD'deydi, origin/main'e geçilerek devam edildi.
+**Sıradaki öneri:** Gün 7 README güncellemesi ve ekran görüntüleri.
+
 ## 2026-12-17
 
 **Yapıldı:** Gün 7 erişilebilirlik: bildirim kutuları (toast) fareyle üzerine gelince veya odaklanınca kapanma sayacını durduruyor; böylece okunabiliyor ve "Geri al" gibi düğmelere ulaşılabiliyor.
