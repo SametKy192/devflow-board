@@ -1,3 +1,11 @@
+## 2026-12-19
+
+**Yapıldı:** README güncellendi: sohbet, takvim, aktivite merkezi, komut paleti, sekmeler arası canlı senkron ve erişilebilirlik özellikleri eklendi; test komutu yazıldı. Yol haritasında Gün 6 tamamlandı olarak işaretlendi.
+**Commit:** docs(day-7): update README with chat, calendar, sync and accessibility features
+**Geçen doğrulama:** npm ci, npm test (7/7), npm run build (tsc + vite).
+**Doğrulanmayan:** tarayıcıda denenmedi; ekran görüntüleri eklenmedi.
+**Sıradaki öneri:** Gün 7 ekran görüntüleri ve görev detay panelinde odak tuzağı.
+
 ## 2026-12-18
 
 **Yapıldı:** Gün 7 erişilebilirlik: pencerelerde (görev oluşturma, takım/kanal diyalogları, toplantı) Tab tuşu pencere içinde döner, kapanınca odak eski yerine geri gelir.
