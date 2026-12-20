@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Trash2, X } from "lucide-react";
 import { boardApi } from "../api/boardApi";
+import { useEscape } from "../lib/hooks";
 import { PRIORITIES } from "../lib/priority";
 import {
   BOARD_COLUMNS,
@@ -40,6 +41,15 @@ export function TaskDetailPanel({ task, meName, assigneeOptions, onClose, onSave
   const [comments, setComments] = useState<TaskComment[]>([]);
   const [draft, setDraft] = useState("");
   const [commentError, setCommentError] = useState("");
+
+  // Esc closes the panel; focus goes back to the card that opened it.
+  useEscape(true, onClose);
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      if (opener?.isConnected) opener.focus();
+    };
+  }, []);
 
   // The panel is keyed by task id in App, so state above only needs to follow edits made elsewhere (e.g. a card move).
   useEffect(() => setStatus(task.status), [task.status]);
