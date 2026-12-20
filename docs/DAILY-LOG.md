@@ -1,3 +1,11 @@
+## 2026-12-20
+
+**Yapıldı:** Görev detay paneli Esc tuşuyla kapanıyor; kapanınca odak, paneli açan karta geri dönüyor.
+**Commit:** feat(day-7): close task details with Esc and restore focus
+**Geçen doğrulama:** npm ci, npm test (7/7), npm run build (tsc + vite).
+**Doğrulanmayan:** tarayıcıda denenmedi; yeni test yok (arayüz davranışı). Panel yan panel olduğu için odak tuzağı eklenmedi; üstte pencere açıkken Esc ikisini birden kapatabilir.
+**Sıradaki öneri:** Ekran görüntüleri ve Esc çakışması için kontrol.
+
 ## 2026-12-19
 
 **Yapıldı:** README güncellendi: sohbet, takvim, aktivite merkezi, komut paleti, sekmeler arası canlı senkron ve erişilebilirlik özellikleri eklendi; test komutu yazıldı. Yol haritasında Gün 6 tamamlandı olarak işaretlendi.
