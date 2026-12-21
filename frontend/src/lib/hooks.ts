@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { trapTabIndex } from "./focus";
+import { isTopEscape, popEscape, pushEscape } from "./escapeStack";
 
 export type Theme = "light" | "dark";
 
@@ -32,16 +33,25 @@ export function useDebounced<T>(value: T, delayMs: number): T {
   return debounced;
 }
 
-/** Closes on Escape while `active`. */
+/** Closes on Escape while `active`; with stacked layers only the topmost one closes. */
 export function useEscape(active: boolean, onEscape: () => void) {
+  // Latest callback in a ref so re-renders do not re-register (that would change the stack order).
+  const latest = useRef(onEscape);
+  useEffect(() => {
+    latest.current = onEscape;
+  });
   useEffect(() => {
     if (!active) return;
+    const id = pushEscape();
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onEscape();
+      if (e.key === "Escape" && isTopEscape(id)) latest.current();
     };
     window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [active, onEscape]);
+    return () => {
+      window.removeEventListener("keydown", handler);
+      popEscape(id);
+    };
+  }, [active]);
 }
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
