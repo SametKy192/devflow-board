@@ -1,3 +1,11 @@
+## 2026-12-21
+
+**Yapıldı:** Üst üste açık katmanlarda Esc artık sadece en üsttekini kapatıyor (ör. görev paneli açıkken açılan pencere kapanınca panel açık kalıyor).
+**Commit:** feat(day-7): Esc closes only the topmost layer
+**Geçen doğrulama:** npm ci, npm test (9/9, yeni escapeStack testleri dahil), npm run build (tsc + vite).
+**Doğrulanmayan:** tarayıcıda denenmedi (gerçek katman davranışı). Not: yerel dal ayrık HEAD'deydi, origin/main'e geçilerek devam edildi.
+**Sıradaki öneri:** Gün 7 ekran görüntüleri; komut paletinin de Esc yığınına katılması.
+
 ## 2026-12-20
 
 **Yapıldı:** Görev detay paneli Esc tuşuyla kapanıyor; kapanınca odak, paneli açan karta geri dönüyor.
