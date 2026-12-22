@@ -1,3 +1,11 @@
+## 2026-12-22
+
+**Yapıldı:** Komut paleti de Esc yığınına katıldı: görev paneli gibi bir katmanın üstünde açıkken Esc sadece paleti kapatıyor, alttaki panel açık kalıyor.
+**Commit:** feat(day-7): command palette joins the Esc stack
+**Geçen doğrulama:** npm ci, npm test (9/9), npm run build (tsc + vite).
+**Doğrulanmayan:** tarayıcıda denenmedi (gerçek katman davranışı); yeni test yok (arayüz davranışı, yığın mantığı zaten testli).
+**Sıradaki öneri:** Gün 7 ekran görüntüleri.
+
 ## 2026-12-21
 
 **Yapıldı:** Üst üste açık katmanlarda Esc artık sadece en üsttekini kapatıyor (ör. görev paneli açıkken açılan pencere kapanınca panel açık kalıyor).
