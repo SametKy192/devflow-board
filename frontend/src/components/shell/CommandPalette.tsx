@@ -4,7 +4,7 @@ import { boardApi } from "../../api/boardApi";
 import type { BoardTask } from "../../types/board";
 import type { Message } from "../../types/chat";
 import type { Channel, User } from "../../types/workspace";
-import type { Theme } from "../../lib/hooks";
+import { useEscape, type Theme } from "../../lib/hooks";
 import { Avatar } from "../Avatar";
 
 export type PaletteAction =
@@ -46,6 +46,7 @@ const snippet = (body: string, q: string) => {
 
 /** Ctrl+K palette: jump to channels, run a few commands, and search people, tasks and messages. */
 export function CommandPalette({ channels, users, messages, theme, onClose, onRun }: Props) {
+  useEscape(true, onClose);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [tasks, setTasks] = useState<BoardTask[]>([]);
@@ -141,10 +142,7 @@ export function CommandPalette({ channels, users, messages, theme, onClose, onRu
   }, [active]);
 
   function onKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      onClose();
-    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       if (!items.length) return;
       setActive((i) => (i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length);
