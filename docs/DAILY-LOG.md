@@ -1,3 +1,11 @@
+## 2026-12-23
+
+**Yapıldı:** Kanal sekmeleri (Posts / Board / Files) klavyeyle gezilebilir: sol/sağ ok, Home ve End tuşları sekmeler arasında geçiş yapıyor; sadece seçili sekme Tab sırasında.
+**Commit:** feat(day-7): arrow-key navigation for channel tabs
+**Geçen doğrulama:** npm ci, npm test (10/10, yeni nextTabIndex testi dahil), npm run build (tsc + vite).
+**Doğrulanmayan:** tarayıcıda denenmedi (gerçek odak davranışı); sekmelere tabpanel/aria-controls bağlanmadı.
+**Sıradaki öneri:** Sekme panellerine aria-controls/tabpanel; Gün 7 ekran görüntüleri.
+
 ## 2026-12-22
 
 **Yapıldı:** Komut paleti de Esc yığınına katıldı: görev paneli gibi bir katmanın üstünde açıkken Esc sadece paleti kapatıyor, alttaki panel açık kalıyor.
