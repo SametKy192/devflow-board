@@ -27,6 +27,7 @@ import { isTypingTarget, useDebounced, useTheme } from "./lib/hooks";
 import { unreadCount } from "./data/chatRepository";
 import { useChat } from "./lib/useChat";
 import { useWorkspace } from "./lib/useWorkspace";
+import { nextTabIndex } from "./lib/focus";
 import type { Message } from "./types/chat";
 import { BOARD_CHANNEL_ID, type RailId } from "./lib/workspace";
 import { PRESENCE_LABEL, type Team } from "./types/workspace";
@@ -389,6 +390,20 @@ ${message.body}`
     teams: { icon: Users, title: channel?.name ?? "Channel", day: 3, text: "Channel conversations, threads and reactions." }
   }[rail];
 
+  const TAB_ORDER = ["posts", "board", "files"] as const;
+  const selectTab = (id: (typeof TAB_ORDER)[number]) => {
+    if (id === "board") setChannelId(BOARD_CHANNEL_ID);
+    setTab(id);
+  };
+  // Arrow keys / Home / End move between channel tabs (roving tabindex).
+  const onTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const next = nextTabIndex(TAB_ORDER.length, TAB_ORDER.indexOf(tab), e.key);
+    if (next === null) return;
+    e.preventDefault();
+    selectTab(TAB_ORDER[next]);
+    e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+  };
+
   return (
     <div className="shell">
       <a className="skip-link" href="#main-content">
@@ -444,14 +459,14 @@ ${message.body}`
                 {channel?.name}
                 {isDemoMode() && onBoard && <span className="chip neutral">Demo data</span>}
               </h1>
-              <div className="tabs" role="tablist" aria-label="Channel views">
-                <button type="button" role="tab" className="tab" aria-selected={tab === "posts"} onClick={() => setTab("posts")}>
+              <div className="tabs" role="tablist" aria-label="Channel views" onKeyDown={onTabKeyDown}>
+                <button type="button" role="tab" className="tab" tabIndex={tab === "posts" ? 0 : -1} aria-selected={tab === "posts"} onClick={() => selectTab("posts")}>
                   Posts
                 </button>
-                <button type="button" role="tab" className="tab" aria-selected={tab === "board"} onClick={() => { setChannelId(BOARD_CHANNEL_ID); setTab("board"); }}>
+                <button type="button" role="tab" className="tab" tabIndex={tab === "board" ? 0 : -1} aria-selected={tab === "board"} onClick={() => selectTab("board")}>
                   Board
                 </button>
-                <button type="button" role="tab" className="tab" aria-selected={tab === "files"} onClick={() => setTab("files")}>
+                <button type="button" role="tab" className="tab" tabIndex={tab === "files" ? 0 : -1} aria-selected={tab === "files"} onClick={() => selectTab("files")}>
                   Files
                 </button>
               </div>
