@@ -1,3 +1,11 @@
+## 2026-12-24
+
+**Yapıldı:** Kanal sekmeleri artık içerik paneline bağlı: sekmelere id ve aria-controls, içerik alanına tabpanel rolü ve aria-labelledby eklendi (ekran okuyucular için). İçerik bir sarmalayıcı div içine alındı, düzen CSS ile korundu.
+**Commit:** feat(day-7): link channel tabs to their tab panel
+**Geçen doğrulama:** npm ci, npm test (10/10), npm run build (tsc + vite).
+**Doğrulanmayan:** tarayıcıda denenmedi (sarmalayıcının düzeni bozmadığı görsel olarak doğrulanmadı); yeni test yok (arayüz davranışı).
+**Sıradaki öneri:** Gün 7 ekran görüntüleri; README son hali.
+
 ## 2026-12-23
 
 **Yapıldı:** Kanal sekmeleri (Posts / Board / Files) klavyeyle gezilebilir: sol/sağ ok, Home ve End tuşları sekmeler arasında geçiş yapıyor; sadece seçili sekme Tab sırasında.
