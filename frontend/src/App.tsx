@@ -460,13 +460,13 @@ ${message.body}`
                 {isDemoMode() && onBoard && <span className="chip neutral">Demo data</span>}
               </h1>
               <div className="tabs" role="tablist" aria-label="Channel views" onKeyDown={onTabKeyDown}>
-                <button type="button" role="tab" className="tab" tabIndex={tab === "posts" ? 0 : -1} aria-selected={tab === "posts"} onClick={() => selectTab("posts")}>
+                <button type="button" role="tab" id="tab-posts" aria-controls="channel-panel" className="tab" tabIndex={tab === "posts" ? 0 : -1} aria-selected={tab === "posts"} onClick={() => selectTab("posts")}>
                   Posts
                 </button>
-                <button type="button" role="tab" className="tab" tabIndex={tab === "board" ? 0 : -1} aria-selected={tab === "board"} onClick={() => selectTab("board")}>
+                <button type="button" role="tab" id="tab-board" aria-controls="channel-panel" className="tab" tabIndex={tab === "board" ? 0 : -1} aria-selected={tab === "board"} onClick={() => selectTab("board")}>
                   Board
                 </button>
-                <button type="button" role="tab" className="tab" tabIndex={tab === "files" ? 0 : -1} aria-selected={tab === "files"} onClick={() => selectTab("files")}>
+                <button type="button" role="tab" id="tab-files" aria-controls="channel-panel" className="tab" tabIndex={tab === "files" ? 0 : -1} aria-selected={tab === "files"} onClick={() => selectTab("files")}>
                   Files
                 </button>
               </div>
@@ -482,87 +482,94 @@ ${message.body}`
             </div>
           )}
 
-          {onBoard ? (
-            <div className="scroller">
-              <SprintSummary
-                sprints={sprints}
-                selectedSprintId={selectedSprintId}
-                activeSprint={activeSprint}
-                summary={summary}
-                onSelectSprint={setSelectedSprintId}
+          <div
+            className="tabpanel"
+            id="channel-panel"
+            role={rail === "teams" ? "tabpanel" : undefined}
+            aria-labelledby={rail === "teams" ? `tab-${tab}` : undefined}
+          >
+            {onBoard ? (
+              <div className="scroller">
+                <SprintSummary
+                  sprints={sprints}
+                  selectedSprintId={selectedSprintId}
+                  activeSprint={activeSprint}
+                  summary={summary}
+                  onSelectSprint={setSelectedSprintId}
+                />
+                <FilterBar
+                  priority={priority}
+                  onPriorityChange={setPriority}
+                  onOpenCreate={() => {
+                    setCreatePrefill(undefined);
+                    setCreateStatus("Todo");
+                  }}
+                  onRefresh={() => loadBoard(selectedSprintId, debouncedSearch, priority)}
+                />
+                <main className="board">
+                  {BOARD_COLUMNS.map((col) => (
+                    <KanbanColumn
+                      key={col.id}
+                      status={col.id}
+                      label={col.label}
+                      accent={col.accent}
+                      tasks={tasksByStatus[col.id]}
+                      loading={loading}
+                      onDropTask={handleMoveTask}
+                      onDeleteTask={handleDeleteTask}
+                      onAddTask={(status) => {
+                        setCreatePrefill(undefined);
+                        setCreateStatus(status);
+                      }}
+                      onOpenTask={setOpenTaskId}
+                      selectedTaskId={openTaskId}
+                    />
+                  ))}
+                </main>
+              </div>
+            ) : onPosts && channel ? (
+              <ChannelChat
+                channel={channel}
+                messages={chat.messages}
+                users={workspace.users}
+                me={me}
+                lastReadAt={visitReadAt}
+                onSend={(body, parentId) => sendMessage(channel.id, body, channel.memberIds, parentId)}
+                onEdit={(id, body) => runChat((r) => r.edit(id, body))}
+                onDelete={(id) => runChat((r) => r.remove(id))}
+                onReact={(id, emoji) => runChat((r) => r.toggleReaction(id, emoji, me.id))}
+                onCreateTask={handleCreateFromMessage}
               />
-              <FilterBar
-                priority={priority}
-                onPriorityChange={setPriority}
-                onOpenCreate={() => {
-                  setCreatePrefill(undefined);
-                  setCreateStatus("Todo");
+            ) : rail === "teams" && tab === "files" && channel ? (
+              <FilesView links={channelLinks} users={workspace.users} />
+            ) : rail === "activity" ? (
+              <ActivityView
+                items={activity}
+                seenAt={activitySeenAt}
+                channels={workspace.channels}
+                users={workspace.users}
+                onOpen={(id) => {
+                  setChannelId(id);
+                  setTab("posts");
+                  setRail("teams");
                 }}
-                onRefresh={() => loadBoard(selectedSprintId, debouncedSearch, priority)}
               />
-              <main className="board">
-                {BOARD_COLUMNS.map((col) => (
-                  <KanbanColumn
-                    key={col.id}
-                    status={col.id}
-                    label={col.label}
-                    accent={col.accent}
-                    tasks={tasksByStatus[col.id]}
-                    loading={loading}
-                    onDropTask={handleMoveTask}
-                    onDeleteTask={handleDeleteTask}
-                    onAddTask={(status) => {
-                      setCreatePrefill(undefined);
-                      setCreateStatus(status);
-                    }}
-                    onOpenTask={setOpenTaskId}
-                    selectedTaskId={openTaskId}
-                  />
-                ))}
-              </main>
-            </div>
-          ) : onPosts && channel ? (
-            <ChannelChat
-              channel={channel}
-              messages={chat.messages}
-              users={workspace.users}
-              me={me}
-              lastReadAt={visitReadAt}
-              onSend={(body, parentId) => sendMessage(channel.id, body, channel.memberIds, parentId)}
-              onEdit={(id, body) => runChat((r) => r.edit(id, body))}
-              onDelete={(id) => runChat((r) => r.remove(id))}
-              onReact={(id, emoji) => runChat((r) => r.toggleReaction(id, emoji, me.id))}
-              onCreateTask={handleCreateFromMessage}
-            />
-          ) : rail === "teams" && tab === "files" && channel ? (
-            <FilesView links={channelLinks} users={workspace.users} />
-          ) : rail === "activity" ? (
-            <ActivityView
-              items={activity}
-              seenAt={activitySeenAt}
-              channels={workspace.channels}
-              users={workspace.users}
-              onOpen={(id) => {
-                setChannelId(id);
-                setTab("posts");
-                setRail("teams");
-              }}
-            />
-          ) : rail === "calendar" ? (
-            <CalendarView
-              meetings={meetings}
-              sprints={sprints}
-              channels={workspace.channels}
-              users={workspace.users}
-              me={me}
-              onCreateMeeting={handleCreateMeeting}
-              onDeleteMeeting={handleDeleteMeeting}
-            />
-          ) : (
-            <ComingSoon icon={placeholder.icon} title={placeholder.title} day={placeholder.day}>
-              {placeholder.text}
-            </ComingSoon>
-          )}
+            ) : rail === "calendar" ? (
+              <CalendarView
+                meetings={meetings}
+                sprints={sprints}
+                channels={workspace.channels}
+                users={workspace.users}
+                me={me}
+                onCreateMeeting={handleCreateMeeting}
+                onDeleteMeeting={handleDeleteMeeting}
+              />
+            ) : (
+              <ComingSoon icon={placeholder.icon} title={placeholder.title} day={placeholder.day}>
+                {placeholder.text}
+              </ComingSoon>
+            )}
+          </div>
         </div>
 
         {onBoard && openTask && (
