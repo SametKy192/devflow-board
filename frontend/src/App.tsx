@@ -11,6 +11,7 @@ import { Toasts, type ToastData } from "./components/Toasts";
 import { AppRail } from "./components/shell/AppRail";
 import { ComingSoon } from "./components/shell/ComingSoon";
 import { FilesView } from "./components/shell/FilesView";
+import { pageTitle } from "./lib/pageTitle";
 import { extractLinks } from "./lib/links";
 import { ActivityView } from "./components/shell/ActivityView";
 import { buildActivity, unseenActivity } from "./lib/activity";
@@ -389,6 +390,11 @@ ${message.body}`
     calendar: { icon: CalendarDays, title: "Calendar", day: 5, text: "" },
     teams: { icon: Users, title: channel?.name ?? "Channel", day: 3, text: "Channel conversations, threads and reactions." }
   }[rail];
+
+  useEffect(() => {
+    const tabName = { posts: "Posts", board: "Board", files: "Files" }[tab];
+    document.title = pageTitle(rail === "teams" ? { section: "Teams", channel: channel?.name, tab: tabName } : { section: placeholder.title });
+  }, [rail, channel?.name, tab, placeholder.title]);
 
   const TAB_ORDER = ["posts", "board", "files"] as const;
   const selectTab = (id: (typeof TAB_ORDER)[number]) => {
