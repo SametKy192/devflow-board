@@ -1,3 +1,11 @@
+## 2026-12-25
+
+**Yapıldı:** Tarayıcı sekme başlığı artık bulunduğun yeri gösteriyor (ör. "#General · Posts — DevFlow"); ekran okuyucular ve sekme listesi için. Küçük pageTitle yardımcısı eklendi.
+**Commit:** feat(day-7): page title follows the current channel and tab
+**Geçen doğrulama:** npm ci, npm test (12/12, yeni pageTitle testleri dahil), npm run build (tsc + vite).
+**Doğrulanmayan:** tarayıcıda denenmedi (başlığın gerçek güncellenmesi).
+**Sıradaki öneri:** Gün 7 ekran görüntüleri; README son hali.
+
 ## 2026-12-24
 
 **Yapıldı:** Kanal sekmeleri artık içerik paneline bağlı: sekmelere id ve aria-controls, içerik alanına tabpanel rolü ve aria-labelledby eklendi (ekran okuyucular için). İçerik bir sarmalayıcı div içine alındı, düzen CSS ile korundu.
