@@ -14,7 +14,7 @@ A full-stack **Task & Sprint Kanban Board** built with **.NET 10 Web API** and *
 - **Calendar & Meetings**: month calendar with sprint dates, task deadlines and meetings, meeting cards posted into the channel
 - **Activity Center & Command Palette**: mentions and thread replies with an unseen badge, `Ctrl+K` search across channels, people and tasks
 - **Live Tab Sync**: in demo mode, chat, board, teams and meetings stay in sync across browser tabs via `BroadcastChannel`
-- **Accessibility**: skip-to-content link, focus trap and focus restore in dialogs, toasts that pause on hover/focus
+- **Accessibility**: skip-to-content link, focus trap and focus restore in dialogs, toasts that pause on hover/focus, arrow-key channel tabs linked to their panels, Esc closes only the topmost layer, tab title that follows the current channel
 - **Workspace Shell**: app rail, team/channel sidebar, global search (`/`), new-task shortcut (`N`), light/dark theme, mobile bottom navigation
 - **5-Stage Kanban Workflow**: `Backlog` → `To Do` → `In Progress` → `In Review` → `Done`
 - **Drag-and-Drop + Quick Actions**: Smooth HTML5 drag-and-drop transitions with optimistic UI updates and directional quick-move controls
