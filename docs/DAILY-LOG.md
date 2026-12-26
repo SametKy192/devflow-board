@@ -1,3 +1,11 @@
+## 2026-12-26
+
+**Yapıldı:** README'deki Erişilebilirlik satırı güncellendi: ok tuşlu sekmeler, panel bağlantısı, Esc yığını ve sekme başlığı eklendi (sadece belge).
+**Commit:** docs(day-7): list keyboard and tab-title accessibility features in README
+**Geçen doğrulama:** npm ci, npm test (12/12), npm run build (tsc + vite).
+**Doğrulanmayan:** tarayıcıda denenmedi (kod değişmedi).
+**Sıradaki öneri:** Gün 7 ekran görüntüleri; README son hali.
+
 ## 2026-12-25
 
 **Yapıldı:** Tarayıcı sekme başlığı artık bulunduğun yeri gösteriyor (ör. "#General · Posts — DevFlow"); ekran okuyucular ve sekme listesi için. Küçük pageTitle yardımcısı eklendi.
