@@ -66,7 +66,7 @@ export function ChannelChat({ channel, messages, users, me, lastReadAt, onSend, 
   return (
     <div className="chat">
       <section className="chat-main" aria-label={`${channel.name} conversation`}>
-        <div className="chat-scroll">
+        <div className="chat-scroll" role="log" aria-label={`Messages in ${channel.name}`} aria-relevant="additions">
           {posts.length === 0 && (
             <div className="chat-empty">
               <MessageSquare size={28} aria-hidden="true" />
