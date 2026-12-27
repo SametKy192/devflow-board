@@ -1,3 +1,11 @@
+## 2026-12-27
+
+**Yapıldı:** Sohbet mesaj listesi artık ekran okuyuculara "log" bölgesi olarak tanıtılıyor; yeni gelen mesajlar (başka sekmeden veya bot yanıtı) sesli duyuruluyor.
+**Commit:** feat(day-7): announce new chat messages to screen readers
+**Geçen doğrulama:** npm ci, npm test (12/12), npm run build (tsc + vite).
+**Doğrulanmayan:** tarayıcıda ve gerçek ekran okuyucuyla denenmedi; yeni test yok (arayüz özniteliği).
+**Sıradaki öneri:** Gün 7 ekran görüntüleri; README son hali.
+
 ## 2026-12-26
 
 **Yapıldı:** README'deki Erişilebilirlik satırı güncellendi: ok tuşlu sekmeler, panel bağlantısı, Esc yığını ve sekme başlığı eklendi (sadece belge).
