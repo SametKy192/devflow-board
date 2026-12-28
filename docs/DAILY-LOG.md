@@ -1,3 +1,11 @@
+## 2026-12-28
+
+**Yapıldı:** README'deki Erişilebilirlik satırına sohbet mesajlarının ekran okuyuculara duyurulduğu eklendi (sadece belge).
+**Commit:** docs(day-7): mention screen reader chat announcements in README
+**Geçen doğrulama:** npm ci, npm test (12/12), npm run build (tsc + vite).
+**Doğrulanmayan:** tarayıcıda denenmedi (kod değişmedi).
+**Sıradaki öneri:** Gün 7 ekran görüntüleri (tarayıcı gerekir); README son hali.
+
 ## 2026-12-27
 
 **Yapıldı:** Sohbet mesaj listesi artık ekran okuyuculara "log" bölgesi olarak tanıtılıyor; yeni gelen mesajlar (başka sekmeden veya bot yanıtı) sesli duyuruluyor.
