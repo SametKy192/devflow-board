@@ -1,3 +1,11 @@
+## 2026-12-29
+
+**Yapıldı:** Takvim yardımcıları (gün ekleme, ay ızgarası, bitiş saati, etkinlik gruplama) için 4 test eklendi.
+**Commit:** test(day-7): cover calendar date helpers and event grouping
+**Geçen doğrulama:** npm ci, npm test (16/16), npm run build (tsc + vite).
+**Doğrulanmayan:** tarayıcıda denenmedi (arayüz değişmedi).
+**Sıradaki öneri:** Gün 7 ekran görüntüleri (tarayıcı gerekir); README son hali.
+
 ## 2026-12-28
 
 **Yapıldı:** README'deki Erişilebilirlik satırına sohbet mesajlarının ekran okuyuculara duyurulduğu eklendi (sadece belge).
