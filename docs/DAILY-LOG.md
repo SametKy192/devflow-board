@@ -1,3 +1,11 @@
+## 2026-12-30
+
+**Yapıldı:** Avatar baş harfleri, avatar rengi (hueOf) ve öncelik yedeği için 3 test eklendi.
+**Commit:** test(day-7): cover initials, avatar hue and priority fallback
+**Geçen doğrulama:** npm ci, npm test (19/19), npm run build (tsc + vite).
+**Doğrulanmayan:** tarayıcıda denenmedi (arayüz değişmedi).
+**Sıradaki öneri:** Gün 7 ekran görüntüleri (tarayıcı gerekir); README son hali.
+
 ## 2026-12-29
 
 **Yapıldı:** Takvim yardımcıları (gün ekleme, ay ızgarası, bitiş saati, etkinlik gruplama) için 4 test eklendi.
