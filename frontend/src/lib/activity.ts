@@ -1,4 +1,4 @@
-import { mentions } from "./markdown";
+import { mentions } from "./mentions.ts";
 import type { Message } from "../types/chat";
 import type { User } from "../types/workspace";
 

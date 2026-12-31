@@ -63,7 +63,4 @@ export function renderMessage(body: string, users: User[]): ReactNode {
   ));
 }
 
-/** True when `body` mentions the user by name. */
-export function mentions(body: string, user: User): boolean {
-  return body.includes(`@${user.name}`);
-}
+export { mentions } from "./mentions.ts";
