@@ -1,3 +1,11 @@
+## 2026-12-31
+
+**Yapıldı:** Aktivite akışı (bahsetmeler ve yanıtlar) için 3 test eklendi; bunun için `mentions` küçük bir dosyaya (lib/mentions.ts) taşındı, markdown.tsx yine dışa aktarıyor.
+**Commit:** test(day-7): cover activity feed and mentions
+**Geçen doğrulama:** npm ci, npm test (22/22), npm run build (tsc + vite).
+**Doğrulanmayan:** tarayıcıda denenmedi (davranış değişmedi).
+**Sıradaki öneri:** Gün 7 ekran görüntüleri (tarayıcı gerekir); README son hali.
+
 ## 2026-12-30
 
 **Yapıldı:** Avatar baş harfleri, avatar rengi (hueOf) ve öncelik yedeği için 3 test eklendi.
