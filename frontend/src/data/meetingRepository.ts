@@ -1,4 +1,4 @@
-import { addDays, todayDay } from "../lib/calendar";
+import { addDays, todayDay } from "../lib/calendar.ts";
 import type { Meeting } from "../types/calendar";
 
 const STORAGE_KEY = "devflow-meetings-v1";
