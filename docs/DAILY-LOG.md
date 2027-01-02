@@ -1,3 +1,11 @@
+## 2027-01-02
+
+**Yapıldı:** Toplantı deposu (LocalMeetingRepository) için 3 test eklendi: doğrulama, oluşturma/silme ve kalıcılık, başka sekmeden yeniden yükleme. Testin çalışması için meetingRepository.ts içindeki calendar import'una `.ts` uzantısı eklendi.
+**Commit:** test(day-7): cover meeting repository validation, persistence and reload
+**Geçen doğrulama:** npm ci, npm test (30/30), npm run build (tsc + vite).
+**Doğrulanmayan:** tarayıcıda denenmedi (arayüz değişmedi).
+**Sıradaki öneri:** Gün 7 ekran görüntüleri (tarayıcı gerekir); README son hali.
+
 ## 2027-01-01
 
 **Yapıldı:** Sohbet deposu (LocalChatRepository) için 5 test eklendi: gönderme/doğrulama, yanıt kuralı, silme (mezar taşı), tepki aç/kapat, okunmamış sayacı. Test komutu artık src/data testlerini de çalıştırıyor ve --experimental-transform-types kullanıyor.
